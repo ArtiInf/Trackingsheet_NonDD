@@ -8,7 +8,7 @@ import { LoginRequest } from '../models/user.model';
   providedIn: 'root'
 })
 export class AuthService {
-// public baseUrl = '/tracking-api/api';
+//public baseUrl = '/tracking-api/api';
 public baseUrl = 'https://localhost:7241/api';
 
   private getLocalItem(key: string): string | null {
@@ -70,13 +70,13 @@ const psuedoName = loginRes.PsuedoName || loginRes.psuedoName || '';
               const fullName = `${firstName} ${lastName}`.trim() || 'User';
               const Code = userObj.Code || userObj.Code || 'N/A';
 
-              console.log('=== Login Success Details ===');
-              console.log('Employee ID:', EmployeeId);
-              console.log('Full Name:', fullName);
-              console.log('Designation:', designation);
-              console.log('Code:', Code);
-              console.log('isProjectManager:', isProjectManager);
-              console.log('PsuedoName:', psuedoName);
+          //    console.log('=== Login Success Details ===');
+             // console.log('Employee ID:', EmployeeId);
+             // console.log('Full Name:', fullName);
+             // console.log('Designation:', designation);
+             // console.log('Code:', Code);
+             // console.log('isProjectManager:', isProjectManager);
+             // console.log('PsuedoName:', psuedoName);
               if (typeof window !== 'undefined') {
                 localStorage.setItem('userFullName', fullName);
                 localStorage.setItem('userDesignation', designation);

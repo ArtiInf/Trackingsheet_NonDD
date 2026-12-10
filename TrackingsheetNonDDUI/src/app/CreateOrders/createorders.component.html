@@ -170,7 +170,7 @@
               (dragleave)="onDragLeave()" (drop)="onDrop($event, 'bulk')">
 
               <input type="file" id="fileInputBulk" class="file-input-hidden" webkitdirectory directory multiple
-                accept=".zip" (change)="onFolderSelected($event)">
+                 (change)="onFolderSelected($event)">
 
               <label for="fileInputBulk" class="drag-drop-label">
                 <div class="upload-icon-cloud">
@@ -181,7 +181,7 @@
                   </svg>
                 </div>
                 <p class="main-text">Drag & drop folder here or <span class="browse-link">Select Folder</span></p>
-                <p class="sub-text">ZIP files only</p>
+                <p class="sub-text">PDF, ZIP or any valid files</p>
               </label>
             </div>
           </div>
@@ -205,7 +205,7 @@
                 <div class="file-details">
                   <div class="file-meta">
                     <span class="file-name-text" [title]="file.name">
-                      {{ file.name.substring(0, file.name.lastIndexOf('.')) }}
+                     {{ getFileNameWithoutExt(file.name) }}
                     </span>
                   </div>
                 </div>

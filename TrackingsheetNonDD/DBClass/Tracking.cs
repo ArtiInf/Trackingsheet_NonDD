@@ -116,7 +116,7 @@ namespace TrackingsheetNonDD.DBClass
 
             using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("Commitment")))
             {
-                using (SqlCommand cmd = new SqlCommand("[WBT_usp_GetAllProjectByUserRightsFor_OnlineTracking]", con))
+                using (SqlCommand cmd = new SqlCommand("[WBT_usp_GetAllProjectByUserRightsFor_OnlineTracking_NewERP]", con))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
                     cmd.Parameters.Add("@EmployeeID", SqlDbType.NVarChar, 100).Value = EmployeeID.Trim();

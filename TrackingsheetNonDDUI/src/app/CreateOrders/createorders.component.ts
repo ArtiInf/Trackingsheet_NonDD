@@ -299,31 +299,34 @@ error: (err) => {
     });
   }
 
-  onFolderSelected(event: any) {
-    if (event.target.files && event.target.files.length > 0) {
-      this.bulkOrder.files = [];
-      const filesList: FileList = event.target.files;
-
-      for (let i = 0; i < filesList.length; i++) {
-        const file = filesList[i];
-        const fileExtension = file.name.split('.').pop()?.toLowerCase();
-
-        if (file.name.startsWith('.') || file.name === 'Thumbs.db') {
-          continue;
-        }
-
-        if (fileExtension === 'zip') {
-          this.bulkOrder.files.push(file);
-        }
-      }
-
-      if (this.bulkOrder.files.length === 0) {
-        this.showValidationError('Selected folder does not contain any valid .zip, .pdf, or .rar files.');
-      }
-
-      this.cdr.detectChanges();
-    }
+onFolderSelected(event: any) {
+  const filesList: FileList = event.target?.files;
+  if (!filesList || filesList.length === 0) {
+    return;
   }
+
+  this.bulkOrder.files = [];
+
+  for (let i = 0; i < filesList.length; i++) {
+    const file = filesList[i];
+    if (!file || file.name.startsWith('.') || file.name === 'Thumbs.db') {
+      continue;
+    }
+    this.bulkOrder.files.push(file);
+  }
+
+  if (this.bulkOrder.files.length === 0) {
+    this.showValidationError('Selected folder does not contain any valid files.');
+  }
+
+  event.target.value = '';
+  this.cdr.detectChanges();
+}
+
+getFileNameWithoutExt(fileName: string): string {
+  const lastDot = fileName.lastIndexOf('.');
+  return lastDot > 0 ? fileName.substring(0, lastDot) : fileName;
+}
 
   validateAndSaveBulk() {
     if (!this.bulkOrder.projectId) {
