@@ -170,7 +170,7 @@ namespace TrackingsheetNonDD.Controllers
         //            }
         //        }
 
-
+               
         //            string extension = Path.GetExtension(uploadFile.FileName);
 
         //            string targetFolderPath = Path.Combine(
@@ -213,7 +213,7 @@ namespace TrackingsheetNonDD.Controllers
         //                Message = "File saved dynamically to folder and database entry successful!",
         //                AttachmentStatus = dbResult
         //            });
-
+                
 
         //        return BadRequest(new { Success = false, Message = "No file received." });
         //    }
@@ -224,95 +224,95 @@ namespace TrackingsheetNonDD.Controllers
         //}
 
         [HttpPost("UploadRowFile")]
-        public async Task<IActionResult> UploadRowFile()
+public async Task<IActionResult> UploadRowFile()
+{
+    try
+    {
+        var uploadFile = Request.Form.Files["uploadFile"];
+
+        string strProjectId = Request.Form["projectId"];
+        string orderNoClean = Request.Form["orderNumber"];
+        string processName = Request.Form["processName"];
+        string EmployeeId = Request.Form["employeeId"];
+        string OrderDate = Request.Form["OrderDate"];
+        string folderDate = "";
+
+        if (!string.IsNullOrWhiteSpace(OrderDate))
         {
-            try
+            if (DateTime.TryParseExact(
+                OrderDate.Trim(),
+                new[] { "d-MMM-yyyy", "dd-MMM-yyyy", "yyyy-MM-dd" },
+                System.Globalization.CultureInfo.InvariantCulture,
+                System.Globalization.DateTimeStyles.None,
+                out DateTime parsedDate))
             {
-                var uploadFile = Request.Form.Files["uploadFile"];
-
-                string strProjectId = Request.Form["projectId"];
-                string orderNoClean = Request.Form["orderNumber"];
-                string processName = Request.Form["processName"];
-                string EmployeeId = Request.Form["employeeId"];
-                string OrderDate = Request.Form["OrderDate"];
-                string folderDate = "";
-
-                if (!string.IsNullOrWhiteSpace(OrderDate))
-                {
-                    if (DateTime.TryParseExact(
-                        OrderDate.Trim(),
-                        new[] { "d-MMM-yyyy", "dd-MMM-yyyy", "yyyy-MM-dd" },
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        System.Globalization.DateTimeStyles.None,
-                        out DateTime parsedDate))
-                    {
-                        folderDate = parsedDate.ToString("yyyy-MM-dd");
-                    }
-                }
-
-                if (string.IsNullOrWhiteSpace(processName))
-                {
-                    processName = "DefaultFolder";
-                }
-                else
-                {
-                    foreach (char c in Path.GetInvalidFileNameChars())
-                    {
-                        processName = processName.Replace(c, '_');
-                    }
-                }
-
-                string extension = uploadFile != null ? Path.GetExtension(uploadFile.FileName) : "";
-
-                string targetFolderPath = Path.Combine(
-                    _environment.ContentRootPath,
-                    "ProjectDocuments",
-                    "Commitment",
-                    folderDate,
-                    orderNoClean,
-                    processName
-                );
-
-                if (!Directory.Exists(targetFolderPath))
-                {
-                    Directory.CreateDirectory(targetFolderPath);
-                }
-
-                string fileName = $"{orderNoClean}{extension}";
-                string filePath = Path.Combine(targetFolderPath, fileName);
-
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
-                {
-                    if (uploadFile != null && uploadFile.Length > 0)
-                    {
-                        await uploadFile.CopyToAsync(fileStream);
-                    }
-                }
-
-                string dbRelativePath = Path.Combine("ProjectDocuments", "Commitment", folderDate, orderNoClean, processName, fileName);
-
-                Hashtable htAttachmentParam = new Hashtable();
-                htAttachmentParam.Add("ProjectId", Convert.ToInt64(strProjectId));
-                htAttachmentParam.Add("FilePath", dbRelativePath);
-                htAttachmentParam.Add("AddedBy", Convert.ToInt64(EmployeeId));
-                htAttachmentParam.Add("OrderNo", Convert.ToString(orderNoClean?.Trim()));
-                htAttachmentParam.Add("ProcessName", Convert.ToString(processName?.Trim()));
-
-                Tracking db = new Tracking(_trackconfiguration);
-                int dbResult = db.InsertOrderCreationFiles(htAttachmentParam);
-
-                return Ok(new
-                {
-                    Success = true,
-                    Message = "File saved dynamically to folder and database entry successful!",
-                    AttachmentStatus = dbResult
-                });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { Success = false, Message = "Server Error: " + ex.Message });
+                folderDate = parsedDate.ToString("yyyy-MM-dd");
             }
         }
+
+        if (string.IsNullOrWhiteSpace(processName))
+        {
+            processName = "DefaultFolder";
+        }
+        else
+        {
+            foreach (char c in Path.GetInvalidFileNameChars())
+            {
+                processName = processName.Replace(c, '_');
+            }
+        }
+
+        string extension = uploadFile != null ? Path.GetExtension(uploadFile.FileName) : "";
+
+        string targetFolderPath = Path.Combine(
+            _environment.ContentRootPath,
+            "ProjectDocuments",
+            "Commitment",
+            folderDate,
+            orderNoClean,
+            processName
+        );
+
+        if (!Directory.Exists(targetFolderPath))
+        {
+            Directory.CreateDirectory(targetFolderPath);
+        }
+
+        string fileName = $"{orderNoClean}{extension}";
+        string filePath = Path.Combine(targetFolderPath, fileName);
+
+        using (var fileStream = new FileStream(filePath, FileMode.Create))
+        {
+            if (uploadFile != null && uploadFile.Length > 0)
+            {
+                await uploadFile.CopyToAsync(fileStream);
+            }
+        }
+
+        string dbRelativePath = Path.Combine("ProjectDocuments", "Commitment", folderDate, orderNoClean, processName, fileName);
+
+        Hashtable htAttachmentParam = new Hashtable();
+        htAttachmentParam.Add("ProjectId", Convert.ToInt64(strProjectId));
+        htAttachmentParam.Add("FilePath", dbRelativePath);
+        htAttachmentParam.Add("AddedBy", Convert.ToInt64(EmployeeId));
+        htAttachmentParam.Add("OrderNo", Convert.ToString(orderNoClean?.Trim()));
+        htAttachmentParam.Add("ProcessName", Convert.ToString(processName?.Trim()));
+
+        Tracking db = new Tracking(_trackconfiguration);
+        int dbResult = db.InsertOrderCreationFiles(htAttachmentParam);
+
+        return Ok(new
+        {
+            Success = true,
+            Message = "File saved dynamically to folder and database entry successful!",
+            AttachmentStatus = dbResult
+        });
+    }
+    catch (Exception ex)
+    {
+        return StatusCode(500, new { Success = false, Message = "Server Error: " + ex.Message });
+    }
+}
 
         [HttpPost("UpdateTrackingSheetValues")]
         public IActionResult UpdateTrackingSheetValues([FromBody] List<TrackingValueUpdateModel> payload)

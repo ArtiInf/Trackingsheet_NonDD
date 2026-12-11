@@ -79,14 +79,14 @@ export class TrackingSheetComponent implements OnInit, OnDestroy {
     const EmployeeId = localStorage.getItem('EmployeeID') || '0';
     this.loggedInEmpId = EmployeeId || '';
 const psuedoNameFromStorage = localStorage.getItem('PsuedoName');
-  console.log('PsuedoName from localStorage:', psuedoNameFromStorage);
+  //console.log('PsuedoName from localStorage:', psuedoNameFromStorage);
 
   this.authService.PsuedoName$.subscribe(psuedo => {
-    console.log('PsuedoName from Observable:', psuedo);
+    //console.log('PsuedoName from Observable:', psuedo);
   });
     this.authService.isProjectManager$.subscribe(isPm => {
       this.isProjectManager = isPm;
-      console.log('isProjectManager:', this.isProjectManager);
+      //console.log('isProjectManager:', this.isProjectManager);
     });
 
 
@@ -153,9 +153,9 @@ const psuedoNameFromStorage = localStorage.getItem('PsuedoName');
       activePrefix = 'PQA';
     }
 
-    console.log('Active Process Prefix:', activePrefix);
-    console.log('File Process Name:', fileProcessName);
-    console.log('Popup Trigger Source:', this.popupTriggerSource);
+    //console.log('Active Process Prefix:', activePrefix);
+    //console.log('File Process Name:', fileProcessName);
+    //console.log('Popup Trigger Source:', this.popupTriggerSource);
     const isPqaStatusValidation = (activePrefix === 'PQA' && this.popupTriggerSource === 'status');
     const isOtherProcessValidation = (activePrefix !== 'PQA');
 
@@ -308,7 +308,7 @@ const psuedoNameFromStorage = localStorage.getItem('PsuedoName');
   onPqaClick(columnKey: string, rowData: any): void {
     if (columnKey && columnKey.toLowerCase() === 'pqa') {
       const orderNo = this.getOrderNumber(rowData);
-      console.log("New Row Order Number:", orderNo);
+      //console.log("New Row Order Number:", orderNo);
       if (!orderNo || orderNo.toString().trim() === '') {
         Swal.fire({
           icon: 'warning',
@@ -653,7 +653,7 @@ const psuedoNameFromStorage = localStorage.getItem('PsuedoName');
   updateSelectValue(event: any, rowIndex: number, key: string): void {
 
     const newValue = event.target.value;
-    console.log('nasff' ,newValue)
+   // console.log('nasff' ,newValue)
     const currentRow = this.trackingData[rowIndex];
     currentRow.isModify = true;
     currentRow.modifiedColumn = key;
@@ -709,7 +709,7 @@ const psuedoName = (localStorage.getItem('PsuedoName') || '').trim().toUpperCase
       }
     }
     this.trackingData[rowIndex][key] = newValue;
-    console.log('Updated Data:', this.trackingData);
+    //console.log('Updated Data:', this.trackingData);
   }
 
   showOrderNumberRequiredAlert(): void {
@@ -733,7 +733,7 @@ const psuedoName = (localStorage.getItem('PsuedoName') || '').trim().toUpperCase
     } else {
       this.trackingData[rowIndex][key] = '';
     }
-    console.log('Updated DateTime Data:', this.trackingData);
+    //console.log('Updated DateTime Data:', this.trackingData);
   }
 
   convertToDateTimeLocal(value: string): string {
@@ -1577,6 +1577,7 @@ const baseUrl = this.authService.baseUrl;
       fileFormData.append('processName', processName);
       fileFormData.append('employeeId', empId);
       fileFormData.append('OrderDate', formattedOrderDate);
+      
       this.http.post(`${baseUrl}/TrackingSheet/UploadRowFile`, fileFormData).subscribe({
         next: (fileResponse: any) => {
           uploadCount++;
@@ -1916,7 +1917,7 @@ const baseUrl = this.authService.baseUrl;
     const apiUrl = `${this.authService.baseUrl}/TrackingSheet/GetUserCode?projectId=${projectId}`;
     this.http.get<any>(apiUrl).subscribe({
       next: (response) => {
-        console.log("Full Response:", response);
+        //console.log("Full Response:", response);
         if (Array.isArray(response)) {
           this.projectUserCodes = response.map(item => item.Code);
         }
