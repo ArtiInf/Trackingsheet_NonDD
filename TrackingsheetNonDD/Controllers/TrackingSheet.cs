@@ -380,7 +380,7 @@ public async Task<IActionResult> UploadRowFile()
                     htParam["Shouldbe"] = model.shouldBe;
                     htParam["AddedBy"] = model.AddedBy;
                     htParam["Fatal"] = model.Criticality;
-                    htParam["Error"] = model.errorField;
+                    htParam["Error"] = model.errorDescription;
 
                     int secondResult = db.AddFeedbackForNewOrder(htParam);
                     return Ok(new { success = true, message = "Feedback saved successfully!" });
@@ -419,7 +419,8 @@ public async Task<IActionResult> UploadRowFile()
             public int AddedBy { get; set; }
             public string remark { get; set; }
             public string shouldBe { get; set; }
-        
+            public string errorDescription { get; set; }
+
         }
 
 
@@ -486,5 +487,60 @@ public async Task<IActionResult> UploadRowFile()
                 return StatusCode(500, ex.Message);
             }
         }
+
+        [HttpPost("GetPQAFeedback")]
+        public IActionResult GetPQAFeedback([FromBody] GetPqaFeedbackRequest request)
+        {
+            if (request == null || request.Orders == null || request.Orders.Count == 0)
+            {
+                return BadRequest(new { success = false, message = "Orders list is required." });
+            }
+
+            try
+            {
+                Tracking db = new Tracking(_trackconfiguration);
+                var results = new List<OrderFeedbackResult>();
+
+                foreach (var item in request.Orders)
+                {
+                    var feedback = string.IsNullOrWhiteSpace(item.OrderNumber)
+                        ? string.Empty
+                        : db.GetPQAFeedback(item.OrderNumber);
+
+                    results.Add(new OrderFeedbackResult
+                    {
+                        RowIndex = item.RowIndex,
+                        OrderNumber = item.OrderNumber,
+                        PqaFeedback = feedback
+                    });
+                }
+
+                return Ok(new { success = true, data = results });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { success = false, message = ex.Message });
+            }
+        }
+
+        public class OrderInputItem
+        {
+            public int RowIndex { get; set; }
+            public string OrderNumber { get; set; }
+        }
+
+        public class GetPqaFeedbackRequest
+        {
+            public List<OrderInputItem> Orders { get; set; }
+        }
+
+        public class OrderFeedbackResult
+        {
+            public int RowIndex { get; set; }
+            public string OrderNumber { get; set; }
+            public string PqaFeedback { get; set; }
+        }
+
+
     }
 }

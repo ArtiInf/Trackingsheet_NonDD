@@ -5,6 +5,7 @@
             <p>{{ loadingMessage }}</p>
         </div>
     </div>
+
     <div class="dashboard-layout">
         <div class="datatable-section">
             <div class="card-header">
@@ -31,7 +32,21 @@
                             <button class="refresh-btn" (click)="onRefreshClick()" title="Refresh Data">
                                 <span class="refresh-icon" [class.spinning]="isRefreshing">&#x21bb;</span>
                             </button>
+<button *ngIf="isProjectManager" type="button" class="excel-btn" (click)="exportToExcel()" title="Export to Excel"
+    [disabled]="!trackingData || trackingData.length === 0">
+     <i class="fas fa-file-excel"></i>
+</button>
 
+<input #excelFileInput type="file" accept=".xlsx, .xls" style="display: none;"
+    (change)="onExcelFileSelected($event)" />
+<button *ngIf="isProjectManager" type="button" class="excel-btn" (click)="excelFileInput.click()"
+    title="Import from Excel">
+    <i class="fas fa-file-import"></i>
+</button>
+<button *ngIf="isProjectManager" type="button" class="excel-btn" (click)="saveAllRows()"
+    title="Save All New Rows">
+    <i class="fas fa-save"></i>
+</button>
                             <button class="add-row-btn" (click)="addRow()">
                                 <span class="btn-icon">+</span> Add New Row
                             </button>
@@ -198,7 +213,7 @@
                                                     [id]="col.key.replace(/ /g, '-').toLowerCase() + '-' + rowIndex"
                                                     (input)="updateSelectValue($event, rowIndex, col.key)"
                                                     (blur)="onProcessBlur(col.key, row)"
-                                                    [readonly]="(col.key === 'Order#' && !row.isNew && !isProjectManager) || col.key === 'PQA TAT' || col.key === 'YQA TAT' || col.key === 'Disp TAT'"
+                                                    [readonly]="(col.key === 'Order#' && !row.isNew && !isProjectManager) || col.key === 'PQA TAT' || col.key === 'YQA TAT' || col.key === 'Disp TAT' ||col.key === 'PQA Feedback'"
                                                     [disabled]="isColumnInRangeToDisable(col.key, row)"
                                                     [class.readonly-input]="col.key === 'PQA TAT' || col.key === 'YQA TAT' || col.key === 'Disp TAT'"
                                                     [title]="(col.key === 'Order#' || col.key.toLowerCase() === 'order number') ? row[col.key] : ''"

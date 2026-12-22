@@ -43,11 +43,18 @@
                 <option value="">Select</option>
                 <option value="Technical">Technical</option>
                 <option value="Process Deviation">Process Deviation</option>
+                <option value="No Feedback">No Feedback</option>
+                <option value="Spelling Mistake">Spelling Mistake</option>
+                <option value="Word Missing">Word Missing</option>
+                <option value="Field Missing">Field Missing</option>
+                <option value="Extra Word Captured">Extra Word Captured</option>
+                <option value="Extra Field Captured">Extra Field Captured</option>
+                <option value="Line Missing">Line Missing</option>
             </select>
         </div>
         <div class="form-group">
             <label>Critical/Non-Critical :</label>
-            <select [(ngModel)]="criticality">
+            <select [(ngModel)]="criticality" [disabled]="errorType === 'No Feedback'">
                 <option value="">Select</option>
                 <option value="Critical">Critical</option>
                 <option value="Non-Critical">Non-Critical</option>
@@ -55,7 +62,7 @@
         </div>
         <div class="form-group">
             <label>FeedBack Type :</label>
-            <select [(ngModel)]="feedbackType">
+            <select [(ngModel)]="feedbackType" [disabled]="errorType === 'No Feedback'">
                 <option value="">Select</option>
                 <option value="Internal">Internal</option>
                 <option value="Client">Client</option>
@@ -63,27 +70,27 @@
         </div>
         <div class="form-group">
             <label>Error Field :</label>
-            <input type="text" [(ngModel)]="errorField">
+            <input type="text" [(ngModel)]="errorField" [disabled]="errorType === 'No Feedback'"> 
         </div>
         <div class="form-group">
             <label>Feedback Received Date :</label>
-            <input type="date" [(ngModel)]="feedbackReceivedDate" [max]="maxDate">
+            <input type="date" [(ngModel)]="feedbackReceivedDate" [max]="maxDate" [disabled]="errorType === 'No Feedback'">
         </div>
     </div>
 
     <div class="form-group full-width">
         <label>Error :</label>
-        <textarea rows="2" class="feedback-textarea" style="resize: none;"  [(ngModel)]="errorDescription"></textarea>
+        <textarea rows="2" class="feedback-textarea" style="resize: none;"  [(ngModel)]="errorDescription" [disabled]="errorType === 'No Feedback'"></textarea>
     </div>
 
     <div class="form-group full-width">
         <label>ShouldBe :</label>
-        <textarea rows="2" class="feedback-textarea" style="resize: none;"  [(ngModel)]="shouldBe"></textarea>
+        <textarea rows="2" class="feedback-textarea" style="resize: none;"  [(ngModel)]="shouldBe" [disabled]="errorType === 'No Feedback'"></textarea>
     </div>
 
     <div class="form-group full-width">
         <label>Remark :</label>
-        <textarea rows="2" class="feedback-textarea" style="resize: none;"  [(ngModel)]="remark"></textarea>
+        <textarea rows="2" class="feedback-textarea" style="resize: none;"  [(ngModel)]="remark" [disabled]="errorType === 'No Feedback'"></textarea>
     </div>
 
     <div class="feedback-actions">

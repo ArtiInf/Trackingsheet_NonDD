@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 import { ChangeDetectorRef } from '@angular/core';
 import { FeedbackProcess } from '../FeedbackProcess/FeedbackProcess.component';
 import { AuthService } from '../services/login.service';
+import * as ExcelJS from 'exceljs';
 @Component({
   selector: 'app-tracking-sheet',
   standalone: true,
@@ -57,12 +58,14 @@ export class TrackingSheetComponent implements OnInit, OnDestroy {
     PsuedoName :string='';
   @ViewChild(FeedbackProcess) feedbackProcessComponent!: FeedbackProcess;
   @ViewChild('dropdownContainer') dropdownContainer!: ElementRef;
+  @ViewChild('excelFileInput') excelFileInput!: ElementRef<HTMLInputElement>;
   private routerSubscription!: Subscription;
 
 
   constructor(private router: Router, private http: HttpClient, private cdr: ChangeDetectorRef, private authService: AuthService) {
 
     this.loadStateData();
+   
     this.routerSubscription = this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
     ).subscribe(() => {
@@ -74,6 +77,7 @@ export class TrackingSheetComponent implements OnInit, OnDestroy {
   }
   ngOnInit(): void {
      this.refreshCurrentData();
+      this.onOrderChange();
     const empCode = localStorage.getItem('Code');
     this.loggedInUserCode = empCode || '';
     const EmployeeId = localStorage.getItem('EmployeeID') || '0';
@@ -1150,7 +1154,18 @@ if (
   }
 
 isColumnInRangeToDisable(colKey: string, row: any): boolean {
+  
     const keyLower = colKey.toLowerCase();
+const pmOnlyFields = [
+  'no of records', 'no_of_records', 'noofrecords',
+  'rejected records', 'rejected_records', 'rejectedrecords',
+  'dispatched record', 'dispatched_records', 'Dispatched Record'
+];
+
+if (pmOnlyFields.includes(keyLower)) {
+  //return !this.isProjectManager;
+  return false;
+}
 if (!this.isProjectManager) {
         const pqaSt = row['PQA Status'] ? row['PQA Status'].toString().trim().toLowerCase() : '';
         const yqaSt = row['YQA Status'] ? row['YQA Status'].toString().trim().toLowerCase() : '';
@@ -1674,6 +1689,7 @@ const baseUrl = this.authService.baseUrl;
   }
   refreshCurrentData(): void {
     const apiUrl = `${this.authService.baseUrl}/TrackingSheet/GetTrackingSheetData?projectId=${this.projectId}&fromDate=${this.selectedFromDate}&toDate=${this.selectedToDate}`;
+        this.onOrderChange();
     this.http.get(apiUrl).subscribe({
       next: (response: any) => {
         this.trackingData = [];
@@ -1726,7 +1742,7 @@ const baseUrl = this.authService.baseUrl;
     this.loadingMessage = 'Refreshing data, please wait...';
     this.searchText = '';
     this.refreshCurrentData();
-
+   this.onOrderChange();
     setTimeout(() => {
       this.isRefreshing = false;
       this.isLoading = false;
@@ -1749,9 +1765,9 @@ const baseUrl = this.authService.baseUrl;
     });
   }
   checkAndOpenFeedbackPopup(row: any, colKey: string): void {
-    console.log('--- checkAndOpenFeedbackPopup Called ---');
-    console.log('colKey:', colKey);
-    console.log('dynamicColumns:', this.dynamicColumns);
+     //console.log('--- checkAndOpenFeedbackPopup Called ---');
+    //console.log('colKey:', colKey);
+    // console.log('dynamicColumns:', this.dynamicColumns);
     const lowerKey = colKey.toLowerCase();
 
     if (lowerKey === 'yqa' || lowerKey === 'yqa status') {
@@ -1760,7 +1776,7 @@ const baseUrl = this.authService.baseUrl;
         c.key && c.key.toLowerCase() === lowerKey
       );
 
-      console.log('currentIndex of YQA:', currentIndex);
+     // console.log('currentIndex of YQA:', currentIndex);
 
       if (currentIndex > 0) {
         const prevCol = this.dynamicColumns[currentIndex - 1];
@@ -1769,7 +1785,7 @@ const baseUrl = this.authService.baseUrl;
         this.currentFeedbackProcessName = 'PQA';
       }
 
-      console.log('Final currentFeedbackProcessName:', this.currentFeedbackProcessName);
+     // console.log('Final currentFeedbackProcessName:', this.currentFeedbackProcessName);
 
       this.isFeedbackPopupOpen = true;
     }
@@ -1777,8 +1793,8 @@ const baseUrl = this.authService.baseUrl;
 
   onFeedbackSubmitted(feedbackData: any): void {
     this.isFeedbackPopupOpen = false;
-
-    console.log('Feedback Data Received From Popup:', feedbackData);
+    const isNoFeedback = feedbackData.errorType === 'No Feedback';
+    //console.log('Feedback Data Received From Popup:', feedbackData);
 
     const payload = {
       projectId: this.projectId,
@@ -1787,6 +1803,7 @@ const baseUrl = this.authService.baseUrl;
       processName: feedbackData.processName,
       previousProcessName: feedbackData.previousProcessName,
       feedback: feedbackData.feedback,
+      errorDescription: feedbackData.errorDescription || '' ,
       empId: Number(feedbackData.empId) || 0,
       rowIndex: feedbackData.rowIndex,
       dealNo: feedbackData.dealNo || '',
@@ -1797,7 +1814,7 @@ const baseUrl = this.authService.baseUrl;
       feedbackReceivedDate: feedbackData.feedbackReceivedDate ? new Date(feedbackData.feedbackReceivedDate).toISOString() : null,      shouldBe: feedbackData.shouldBe || '',
       remark: feedbackData.remark || '',
       
-    errorDoneBy: feedbackData.pqa || '',
+      errorDoneBy: feedbackData.pqa || '',
       feedbackGivenBy: feedbackData.empcode || '',
       addedBy: feedbackData.empId || ''
     };
@@ -1806,7 +1823,7 @@ const baseUrl = this.authService.baseUrl;
 
     this.http.post(apiUrl, payload).subscribe({
       next: (response: any) => {
-        console.log('Feedback saved successfully to database:', response);
+        //console.log('Feedback saved successfully to database:', response);
         Swal.fire({
           icon: 'success',
           title: 'Success!',
@@ -1838,8 +1855,9 @@ const baseUrl = this.authService.baseUrl;
 
   closeFeedbackPopup(): void {
     const enteredText = this.feedbackProcessComponent ? this.feedbackProcessComponent.errorDescription : '';
-
-    if (!enteredText || enteredText.trim() === '') {
+    const currentErrorType = this.feedbackProcessComponent ? this.feedbackProcessComponent.errorType : '';
+    const isNoFeedback = currentErrorType === 'No Feedback';
+    if (!isNoFeedback && (!enteredText || enteredText.trim() === '')) {
       Swal.fire({
         icon: 'warning',
         title: 'Feedback Required',
@@ -1863,6 +1881,7 @@ const baseUrl = this.authService.baseUrl;
           processName: this.currentFeedbackProcessName,
           previousProcessName: this.currentPreviousProcessName,
           feedback: this.feedbackProcessComponent ? this.feedbackProcessComponent.errorDescription : '',
+          errorDescription: this.feedbackProcessComponent ? this.feedbackProcessComponent.errorDescription : '',
           errorType: this.feedbackProcessComponent ? this.feedbackProcessComponent.errorType : '',
           criticality: this.feedbackProcessComponent ? this.feedbackProcessComponent.criticality : '',
           feedbackType: this.feedbackProcessComponent ? this.feedbackProcessComponent.feedbackType : '',
@@ -2044,4 +2063,245 @@ shouldShowStartButton(row: any): boolean {
 
     return false;
   }
+
+async exportToExcel(): Promise<void> {
+  if (!this.trackingData || this.trackingData.length === 0) {
+    Swal.fire({
+      icon: 'info',
+      title: 'No Data',
+      text: 'No Data Export to Excel',
+      confirmButtonColor: '#3085d6'
+    });
+    return;
+  }
+
+  const rowsToExport = this.trackingData.map((row: any) => {
+  const formattedRow: Record<string, any> = {};
+
+    if (this.dynamicColumns && this.dynamicColumns.length > 0) {
+      this.dynamicColumns.forEach((col: any) => {
+        const key = col.key;
+        const header = col.label || key;
+
+        if (key === 'Final Status') {
+          formattedRow[header] = (row['PQA Process']?.trim() === 'SPQA')
+            ? (row['PQA Status'] || '')
+            : (row['Disp Status'] || '');
+        } else if (key === 'Dispatched Date') {
+          formattedRow[header] = (row['PQA Process']?.trim() === 'SPQA')
+            ? (row['PQA End Datetime'] || '')
+            : (row['Disp End Datetime'] || '');
+        } else {
+          formattedRow[header] = row[key] ?? '';
+        }
+      });
+    } else {
+      Object.assign(formattedRow, row);
+    }
+
+    return formattedRow;
+  });
+
+  const workbook = new ExcelJS.Workbook();
+  const worksheet = workbook.addWorksheet('Tracking Sheet');
+
+  const headers = Object.keys(rowsToExport[0] || {});
+  worksheet.columns = headers.map((header) => {
+  let maxLen = header.length;
+
+    rowsToExport.forEach((r) => {
+      const val = r[header] !== null && r[header] !== undefined ? String(r[header]) : '';
+      if (val.length > maxLen) {
+        maxLen = val.length;
+      }
+    });
+
+    return {
+      header,
+      key: header,
+      width: Math.min(Math.max(maxLen + 4, 12), 50)
+    };
+  });
+
+  rowsToExport.forEach((rowObj) => {
+    worksheet.addRow(rowObj);
+  });
+
+  const headerRow = worksheet.getRow(1);
+  headerRow.font = { bold: true, color: { argb: 'FF000000' } };
+  headerRow.eachCell((cell) => {
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FFD9D9D9' } 
+    };
+    cell.border = {
+      top: { style: 'thin', color: { argb: 'FFBFBFBF' } },
+      left: { style: 'thin', color: { argb: 'FFBFBFBF' } },
+      bottom: { style: 'thin', color: { argb: 'FFBFBFBF' } },
+      right: { style: 'thin', color: { argb: 'FFBFBFBF' } }
+    };
+  });
+  headerRow.commit();
+
+  const safeProjectName = (this.selectedProjectName || 'Tracking_Sheet')
+    .replace(/[^a-zA-Z0-9_-]/g, '_');
+  const fromDatePart = String(this.selectedFromDate || '').replace(/[\/\\:*?"<>|\s]+/g, '-');
+  const toDatePart = String(this.selectedToDate || '').replace(/[\/\\:*?"<>|\s]+/g, '-');
+  const datePart = (fromDatePart && toDatePart)
+    ? `_${fromDatePart}_to_${toDatePart}`
+    : (fromDatePart ? `_${fromDatePart}` : (toDatePart ? `_${toDatePart}` : ''));
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${safeProjectName}${datePart}.xlsx`;
+  link.click();
+  window.URL.revokeObjectURL(url);
 }
+
+onOrderChange(colKey: string = '', value: any = '', rowIndex: number = 0): void {
+  const allOrders = (this.trackingData || []).map((row, idx) => ({
+    rowIndex: idx,
+    orderNumber: (this.getOrderNumber(row) || '').toString().trim()
+  }));
+
+  if (!colKey || colKey === 'Order#' || colKey.toLowerCase() === 'order number' || colKey.toLowerCase() === 'order') {
+    const validOrders = allOrders.filter(o => o.orderNumber !== '');
+    if (validOrders.length === 0) return;
+
+    const apiUrl = `${this.authService.baseUrl}/TrackingSheet/GetPQAFeedback`;
+    this.http.post<any>(apiUrl, { orders: validOrders }).subscribe({
+      next: (res) => {
+        if (res && res.success && Array.isArray(res.data)) {
+          res.data.forEach((item: any) => {
+            const targetRow = this.trackingData[item.rowIndex];
+            if (targetRow) {
+              targetRow['PQA Feedback'] = item.pqaFeedback || '';
+            }
+          });
+          this.cdr.detectChanges();
+        }
+      },
+      error: (err) => {
+        console.error('GetPQAFeedback Error:', err);
+      }
+    });
+  }
+}
+
+async onExcelFileSelected(event: any): Promise<void> {
+  const file: File = event.target?.files?.[0];
+  if (!file) return;
+
+  try {
+    this.isLoading = true;
+    this.loadingMessage = 'Reading Excel file...';
+
+    const buffer = await file.arrayBuffer();
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer);
+
+    const worksheet = workbook.worksheets[0];
+    if (!worksheet) {
+      Swal.fire('Warning', 'Excel sheet is empty.', 'warning');
+      return;
+    }
+
+    const headers: string[] = [];
+    worksheet.getRow(1).eachCell((cell, colNumber) => {
+      headers[colNumber] = String(cell.value ?? '').trim();
+    });
+
+    const importedRows: any[] = [];
+
+    worksheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return; 
+
+      const newRow: any = {
+        isNew: true,
+        isModify: true,
+        RowId: 0
+      };
+
+      this.dynamicColumns.forEach((col: any) => {
+        newRow[col.key] = '';
+      });
+
+      let hasAnyValue = false;
+
+      row.eachCell((cell, colNumber) => {
+        const headerName = headers[colNumber];
+        if (!headerName) return;
+
+        const matchedCol = this.dynamicColumns.find(
+          (col: any) =>
+            (col.label && col.label.toString().trim().toLowerCase() === headerName.toLowerCase()) ||
+            (col.key && col.key.toString().trim().toLowerCase() === headerName.toLowerCase())
+        );
+
+        const targetKey = matchedCol ? matchedCol.key : headerName;
+        const rawVal = cell.value && typeof cell.value === 'object' && 'text' in cell.value
+          ? (cell.value as any).text
+          : cell.value;
+
+        const cellValue = rawVal !== null && rawVal !== undefined ? String(rawVal).trim() : '';
+
+        if (cellValue !== '') {
+          hasAnyValue = true;
+        }
+        newRow[targetKey] = cellValue;
+      });
+
+      if (hasAnyValue) {
+        importedRows.push(newRow);
+      }
+    });
+
+    if (importedRows.length === 0) {
+      Swal.fire('Info', 'No data rows found in the selected Excel file.', 'info');
+      return;
+    }
+
+    this.trackingData = [...this.trackingData, ...importedRows];
+    this.originalTrackingData = [...this.trackingData];
+    this.cdr.detectChanges();
+
+    Swal.fire({
+      icon: 'success',
+      title: 'Imported',
+      text: `${importedRows.length} row loaded into the Tracking Sheet.`,
+      confirmButtonColor: '#3085d6'
+    });
+  } catch (err) {
+    console.error('Excel Import Error:', err);
+    Swal.fire('Error', 'Failed to read the Excel file.', 'error');
+  } finally {
+    this.isLoading = false;
+    if (event.target) {
+      event.target.value = ''; 
+    }
+  }
+}
+
+saveAllRows(): void {
+  const rowIndices = this.trackingData
+    .map((row, index) => (row.isNew || row.isModify) ? index : -1)
+    .filter(index => index !== -1);
+
+  if (rowIndices.length === 0) {
+    Swal.fire('Info', 'No new or modified rows to save.', 'info');
+    return;
+  }
+
+  rowIndices.forEach((rowIndex) => {
+    this.saveOrUpdateRow(rowIndex);
+  });
+}
+}
+

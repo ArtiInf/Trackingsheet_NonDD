@@ -30,7 +30,7 @@ export class FeedbackProcess {
   }
   set processId(value: number) {
     this._processId = value;
-    console.log('Received updated processId in child:', value);
+  //  console.log('Received updated processId in child:', value);
   }  errorType: string = '';
   criticality: string = '';
   feedbackType: string = '';
@@ -43,7 +43,7 @@ export class FeedbackProcess {
   @Output() feedbackSubmitted = new EventEmitter<any>();
   @Output() closePopupEvent = new EventEmitter<any>(); 
 
-constructor(private http: HttpClient,private authService: AuthService) {} // Inject HttpClient
+constructor(private http: HttpClient,private authService: AuthService) {}
 
   ngOnInit(): void {
     this.fetchProjectProcessId();
@@ -57,7 +57,7 @@ fetchProjectProcessId(): void {
       this.http.get<any>(url).subscribe({
         next: (response) => {
          this._processId = response.processId; 
-          console.log('Fetched processId inside child:', this._processId);
+          //console.log('Fetched processId inside child:', this._processId);
         },
         error: (error) => {
           console.error('Error fetching process ID:', error);
@@ -70,7 +70,8 @@ fetchProjectProcessId(): void {
 
 
   submitFeedback(): void {
-    if (!this.errorDescription || this.errorDescription.trim() === '') {
+    const isNoFeedback = this.errorType === 'No Feedback';
+    if (!isNoFeedback &&(!this.errorDescription || this.errorDescription.trim() === '')) {
       Swal.fire({
         icon: 'warning',
         title: 'Feedback Mandatory',
@@ -87,11 +88,10 @@ fetchProjectProcessId(): void {
       projectName: this.projectName,
       orderDate: this.orderDate,
       orderNumber: this.orderNumber,
-           processId: this._processId,
-
+      processId: this._processId,
       processName: this.processName, 
       previousProcessName: this.previousProcessName,
-    pqa: this.pqa,          
+      pqa: this.pqa,          
       empcode: this.empcode,
       rowIndex: this.currentRowIndex,
       errorType: this.errorType,

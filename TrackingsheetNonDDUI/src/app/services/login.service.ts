@@ -70,13 +70,7 @@ const psuedoName = loginRes.PsuedoName || loginRes.psuedoName || '';
               const fullName = `${firstName} ${lastName}`.trim() || 'User';
               const Code = userObj.Code || userObj.Code || 'N/A';
 
-          //    console.log('=== Login Success Details ===');
-             // console.log('Employee ID:', EmployeeId);
-             // console.log('Full Name:', fullName);
-             // console.log('Designation:', designation);
-             // console.log('Code:', Code);
-             // console.log('isProjectManager:', isProjectManager);
-             // console.log('PsuedoName:', psuedoName);
+          
               if (typeof window !== 'undefined') {
                 localStorage.setItem('userFullName', fullName);
                 localStorage.setItem('userDesignation', designation);
@@ -114,7 +108,7 @@ const psuedoName = loginRes.PsuedoName || loginRes.psuedoName || '';
     this.designationSubject.next(null);
     this.EmployeeIDsubject.next(null);
     this.psuedoNameSubject.next(null);
-    console.log('User logged out. LocalStorage and subjects cleared.');
+    //console.log('User logged out. LocalStorage and subjects cleared.');
   }
 
   getProjects(employeeId: string): Observable<any[]> {

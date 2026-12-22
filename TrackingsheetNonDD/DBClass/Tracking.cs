@@ -468,6 +468,35 @@ namespace TrackingsheetNonDD.DBClass
 
             return psuedoName;
         }
+
+
+        public string GetPQAFeedback(string orderNo)
+        {
+            string pqaFeedback = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(orderNo))
+                return pqaFeedback;
+
+            using (SqlConnection con = new SqlConnection(_configuration.GetConnectionString("InfinityERP")))
+            {
+                using (SqlCommand cmd = new SqlCommand("WBT_usp_GetPQAFeedback_YTU", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    cmd.Parameters.Add("@OrderNo", SqlDbType.NVarChar, 100).Value = orderNo.Trim();
+
+                    con.Open();
+                    using (SqlDataReader reader = cmd.ExecuteReader())
+                    {
+                        if (reader.Read() && reader["PqaFeedback"] != DBNull.Value)
+                        {
+                            pqaFeedback = reader["PqaFeedback"].ToString();
+                        }
+                    }
+                }
+            }
+
+            return pqaFeedback;
+        }
     }
 }
 

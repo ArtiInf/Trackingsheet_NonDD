@@ -408,8 +408,8 @@ select.excel-input {
 }
 
 .excel-grid-wrapper::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 14px;
+  height: 14px;
 }
 
 .excel-grid-wrapper::-webkit-scrollbar-track {
@@ -612,3 +612,22 @@ select.excel-input {
 .pm-picker::-webkit-datetime-edit {
   visibility: hidden;
 }
+
+.excel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid #d4cece;
+  background-color: transparent;
+  color: #ffffff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.excel-btn i {
+  font-size: 19px;
+  color: #1d6f42; 
+}
+

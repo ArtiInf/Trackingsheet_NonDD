@@ -26,8 +26,8 @@ isLoading: boolean = false;
 
   onSubmit() {
     if (this.loginForm.valid) {
-      this.isLoading = true; // <-- Loader chalu kara
-      this.errorMessage = ''; // Purani error clear kara
+      this.isLoading = true; 
+      this.errorMessage = ''; 
       this.authService.login(this.loginForm.value).subscribe({
         next: (response: LoginResponse) => {
           this.isLoading = false;
