@@ -78,18 +78,32 @@ export class ProjectDetails implements OnInit {
     this.authService.getTrackingSheetData(this.selectedProjectId, this.currentEmpId, this.fromDate, this.toDate).subscribe({
       next: (apiResponse) => {
         this.onProceed.emit();
-
-        this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
-          this.router.navigate(['/dashboard/tracking-sheet'], {
-            state: {
-              projectId: this.selectedProjectId,
-              trackingData: apiResponse,
-              projectName: projName,
-              fromDate: this.fromDate,
-              toDate: this.toDate
-            }
+        // here i have added the if condition to test the valuation page
+        if (Number(this.selectedProjectId) === 18 || Number(this.selectedProjectId) === 614 || Number(this.selectedProjectId) === 446) {
+          this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
+            this.router.navigate(['/dashboard/valuation-sheet'], {
+              state: {
+                projectId: this.selectedProjectId,
+                trackingData: apiResponse,
+                projectName: projName,
+                fromDate: this.fromDate,
+                toDate: this.toDate
+              }
+            });
           });
-        });
+        } else {
+          this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
+            this.router.navigate(['/dashboard/tracking-sheet'], {
+              state: {
+                projectId: this.selectedProjectId,
+                trackingData: apiResponse,
+                projectName: projName,
+                fromDate: this.fromDate,
+                toDate: this.toDate
+              }
+            });
+          });
+        }
       },
       error: (err: any) => {
         Swal.fire({

@@ -1,0 +1,821 @@
+
+<div class="master-container">
+
+  <!-- ===================================== -->
+  <!-- MASTER NAVIGATION TABS                -->
+  <!-- ===================================== -->
+
+  <div class="master-tabs">
+
+    <a class="tab-btn"
+       routerLink="/dashboard/master/client-master"
+       routerLinkActive="active">
+
+      <span class="material-icons">
+        groups
+      </span>
+
+      Client Master
+
+    </a>
+
+    <a class="tab-btn"
+       routerLink="/dashboard/master/checklist-master"
+       routerLinkActive="active">
+
+      <span class="material-icons">
+        checklist
+      </span>
+
+      Check-List Master
+
+    </a>
+
+  </div>
+
+
+  <!-- ===================================== -->
+  <!-- SUCCESS MESSAGE                       -->
+  <!-- ===================================== -->
+
+  <div class="alert alert-success"
+       role="status"
+       *ngIf="successMessage">
+
+    <span class="material-icons">
+      check_circle
+    </span>
+
+    {{ successMessage }}
+
+    <button type="button"
+            class="alert-close"
+            (click)="successMessage = ''">
+
+      ×
+
+    </button>
+
+  </div>
+
+
+  <!-- ERROR MESSAGE -->
+
+  <div class="alert alert-error"
+       role="alert"
+       *ngIf="errorMessage && !showDeletePopup">
+
+    <span class="material-icons">
+      error_outline
+    </span>
+
+    {{ errorMessage }}
+
+    <button type="button"
+            class="alert-close"
+            (click)="errorMessage = ''">
+
+      ×
+
+    </button>
+
+  </div>
+
+
+  <!-- ===================================== -->
+  <!-- CHECKLIST MASTER FORM                 -->
+  <!-- ===================================== -->
+
+  <div class="form-section"
+       id="checklist-form">
+
+    <div class="section-heading">
+
+      <span class="material-icons">
+        playlist_add_check
+      </span>
+
+      <h3>
+
+        {{ editingChecklistId !== null
+           ? 'Edit Check-List'
+           : 'Check-List Details' }}
+
+      </h3>
+
+    </div>
+
+    <form #checklistForm="ngForm"
+          (ngSubmit)="saveChecklist()">
+
+      <div class="form-grid">
+
+        <!-- SINGLE PROJECT DROPDOWN -->
+        <div class="form-group project-group">
+
+          <label for="project">
+            Project
+            <span class="required">*</span>
+          </label>
+
+          <select id="project"
+                  name="project"
+                  class="form-control"
+                  [(ngModel)]="selectedProjectId"
+                  (ngModelChange)="onProjectChange()"
+                  [disabled]="editingChecklistId !== null
+                              || isSaving
+                              || isEditLoading
+                              || isDeleting
+                              || isProjectsLoading"
+                  required>
+
+            <option [ngValue]="null">
+              Select Project
+            </option>
+
+            <option *ngFor="let project of projects"
+                    [ngValue]="project.projectID">
+              {{ project.projectName }}
+            </option>
+
+          </select>
+
+        </div>
+
+        <!-- CHECK LIST INPUT -->
+        <ng-container *ngIf="selectedProjectId">
+
+          <div class="form-group">
+
+            <label for="checklist">
+              Check list
+              <span class="required">*</span>
+            </label>
+
+            <input type="text"
+                   id="checklist"
+                   name="checklist"
+                   class="form-control"
+                   [(ngModel)]="formData.checklist"
+                   [disabled]="isSaving
+                               || isEditLoading
+                               || isDeleting"
+                   placeholder="Enter Check list"
+                   required>
+
+          </div>
+
+          <!-- CATEGORY (STORED IN ClientName) -->
+          <div class="form-group">
+
+            <label for="category">
+              Category
+            </label>
+
+            <input type="text"
+                   id="category"
+                   name="category"
+                   class="form-control"
+                   [(ngModel)]="formData.clientName"
+                   [disabled]="isSaving
+                               || isEditLoading
+                               || isDeleting"
+                   placeholder="Enter Category">
+
+          </div>
+
+          <!-- ORDER STATUS (STORED IN Status) -->
+          <div class="form-group">
+
+            <label for="orderStatus">
+              Order Status
+            </label>
+
+            <input type="text"
+                   id="orderStatus"
+                   name="orderStatus"
+                   class="form-control"
+                   [(ngModel)]="formData.status"
+                   [disabled]="isSaving
+                               || isEditLoading
+                               || isDeleting"
+                   placeholder="Enter Order Status">
+
+          </div>
+
+        </ng-container>
+
+      </div>
+
+      <!-- INITIAL PROJECT SELECTION MESSAGE -->
+
+      <div class="form-info"
+           *ngIf="!selectedProjectId">
+        Select a project to enter check-list details.
+      </div>
+
+      <!-- FORM BUTTONS -->
+
+      <div class="form-actions"
+           *ngIf="selectedProjectId">
+
+        <button type="button"
+                class="btn btn-secondary"
+                (click)="resetForm()"
+                [disabled]="isSaving
+                            || isDeleting
+                            || isEditLoading">
+
+          <span class="material-icons">
+
+            {{ editingChecklistId !== null
+               ? 'close'
+               : 'restart_alt' }}
+
+          </span>
+
+          {{ editingChecklistId !== null
+             ? 'Cancel'
+             : 'Reset' }}
+
+        </button>
+
+        <button type="submit"
+                class="btn btn-primary"
+                [disabled]="checklistForm.invalid
+                            || isSaving
+                            || isEditLoading
+                            || isDeleting">
+
+          <span class="material-icons">
+            save
+          </span>
+
+          {{ isSaving
+             ? 'Saving...'
+             : editingChecklistId !== null
+               ? 'Update'
+               : 'Submit' }}
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+
+  <!-- ===================================== -->
+  <!-- CHECKLIST MASTER GRID                 -->
+  <!-- ===================================== -->
+
+  <div class="grid-section">
+
+    <div class="grid-toolbar">
+
+      <div class="grid-heading">
+
+        <span class="material-icons">
+          table_chart
+        </span>
+
+        <div>
+
+          <h3>Check-List Master Records</h3>
+
+          <small>
+
+            {{ selectedProjectId
+               ? 'Selected Project Records'
+               : 'All Project Records' }}
+
+          </small>
+
+        </div>
+
+      </div>
+
+
+      <!-- SINGLE SEARCH BOX -->
+
+      <div class="grid-tools">
+
+        <div class="search-box">
+
+          <span class="material-icons">
+            search
+          </span>
+
+          <input type="text"
+                 placeholder="Search..."
+                 aria-label="Search checklist records"
+                 maxlength="200"
+                 [(ngModel)]="searchText"
+                 (ngModelChange)="onSearchChange($event)">
+
+          <button type="button"
+                  class="clear-search"
+                  title="Clear search"
+                  aria-label="Clear search"
+                  *ngIf="searchText"
+                  (click)="clearSearch()">
+
+            <span class="material-icons">
+              close
+            </span>
+
+          </button>
+
+        </div>
+
+
+        <!-- REFRESH BUTTON -->
+
+        <button type="button"
+                class="refresh-btn"
+                title="Refresh records"
+                aria-label="Refresh records"
+                (click)="refreshGrid()"
+                [disabled]="isLoading">
+
+          <span class="material-icons">
+            refresh
+          </span>
+
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <!-- GRID LOADING -->
+
+    <div class="grid-loading"
+         *ngIf="isLoading">
+
+      <div class="spinner"></div>
+
+      Loading records...
+
+    </div>
+
+
+    <div class="table-responsive"
+         (scroll)="closeActionMenu()">
+
+      <table class="client-table">
+
+        <thead>
+
+          <tr>
+
+            <th class="action-column">
+              Action
+            </th>
+
+            <th>Sr. No.</th>
+
+            <th>Project</th>
+
+            <th>Check list</th>
+
+            <th>Category</th>
+
+            <th>Order Status</th>
+
+            <th>Added By</th>
+
+            <th>Added Date</th>
+
+            <th>Updated By</th>
+
+            <th>Updated Date</th>
+
+          </tr>
+
+        </thead>
+
+
+        <tbody>
+
+          <ng-container *ngIf="!isLoading">
+
+            <tr *ngFor="
+                let row of checklistList;
+                let i = index;
+                trackBy: trackByChecklistId">
+
+              <!-- THREE-DOT ACTION ICON -->
+
+              <td class="action-cell">
+
+                <button type="button"
+                        class="action-btn"
+                        title="Actions"
+                        aria-label="Checklist actions"
+                        [attr.aria-expanded]="
+                          activeActionId === row.checklistMID
+                        "
+                        [class.action-active]="
+                          activeActionId === row.checklistMID
+                        "
+                        [disabled]="isSaving
+                                    || isDeleting
+                                    || isEditLoading"
+                        (click)="toggleActionMenu(
+                          row,
+                          $event
+                        )">
+
+                  <span class="material-icons">
+                    more_vert
+                  </span>
+
+                </button>
+
+              </td>
+
+
+              <!-- SERIAL NUMBER -->
+
+              <td class="text-center">
+
+                {{ (pageNumber - 1) *
+                   pageSize + i + 1 }}
+
+              </td>
+
+
+              <td>
+
+                {{ row.projectName ?? '-' }}
+
+              </td>
+
+
+              <td class="client-name-column">
+
+                {{ row.checklist ?? '-' }}
+
+              </td>
+
+
+              <td>
+
+                {{ row.clientName ?? '-' }}
+
+              </td>
+
+
+              <td>
+
+                {{ row.status ?? '-' }}
+
+              </td>
+
+
+              <td>
+
+                {{ row.addedBy ?? '-' }}
+
+              </td>
+
+
+              <td>
+
+                {{ row.addedDate
+                   ? (row.addedDate
+                       | date:'dd-MMM-yyyy HH:mm')
+                   : '-' }}
+
+              </td>
+
+
+              <td>
+
+                {{ row.updatedBy ?? '-' }}
+
+              </td>
+
+
+              <td>
+
+                {{ row.updatedDate
+                   ? (row.updatedDate
+                       | date:'dd-MMM-yyyy HH:mm')
+                   : '-' }}
+
+              </td>
+
+            </tr>
+
+          </ng-container>
+
+
+          <!-- NO RECORDS FOUND -->
+
+          <tr *ngIf="!isLoading
+                     && checklistList.length === 0">
+
+            <td colspan="10"
+                class="no-records">
+
+              <span class="material-icons">
+                {{ gridError
+                   ? 'error_outline'
+                   : 'inbox' }}
+              </span>
+
+              {{ gridError || 'No records found.' }}
+
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+
+    <!-- ===================================== -->
+    <!-- PAGINATION                            -->
+    <!-- ===================================== -->
+
+    <div class="pagination-container">
+
+      <div class="page-info">
+
+        Showing
+        <strong>{{ startRecord }}</strong>
+        to
+        <strong>{{ endRecord }}</strong>
+        of
+        <strong>{{ totalRecords }}</strong>
+        records
+
+      </div>
+
+
+      <div class="pagination-controls">
+
+        <!-- PAGE SIZE -->
+
+        <div class="page-size">
+
+          <label for="pageSize">Rows:</label>
+
+          <select id="pageSize"
+                  [(ngModel)]="pageSize"
+                  (ngModelChange)="onPageSizeChange()">
+
+            <option *ngFor="let size of pageSizes"
+                    [ngValue]="size">
+
+              {{ size }}
+
+            </option>
+
+          </select>
+
+        </div>
+
+
+        <!-- FIRST PAGE -->
+
+        <button type="button"
+                class="page-btn"
+                title="First page"
+                aria-label="First page"
+                [disabled]="pageNumber <= 1
+                            || isLoading"
+                (click)="goToPage(1)">
+
+          <span class="material-icons">
+            first_page
+          </span>
+
+        </button>
+
+
+        <!-- PREVIOUS PAGE -->
+
+        <button type="button"
+                class="page-btn"
+                title="Previous page"
+                aria-label="Previous page"
+                [disabled]="pageNumber <= 1
+                            || isLoading"
+                (click)="goToPage(pageNumber - 1)">
+
+          <span class="material-icons">
+            chevron_left
+          </span>
+
+        </button>
+
+
+        <!-- PAGE NUMBERS -->
+
+        <button type="button"
+                class="page-btn page-number"
+                *ngFor="let page of pageNumbers"
+                [class.active]="page === pageNumber"
+                [disabled]="isLoading"
+                (click)="goToPage(page)">
+
+          {{ page }}
+
+        </button>
+
+
+        <!-- NEXT PAGE -->
+
+        <button type="button"
+                class="page-btn"
+                title="Next page"
+                aria-label="Next page"
+                [disabled]="pageNumber >= totalPages
+                            || isLoading"
+                (click)="goToPage(pageNumber + 1)">
+
+          <span class="material-icons">
+            chevron_right
+          </span>
+
+        </button>
+
+
+        <!-- LAST PAGE -->
+
+        <button type="button"
+                class="page-btn"
+                title="Last page"
+                aria-label="Last page"
+                [disabled]="pageNumber >= totalPages
+                            || isLoading"
+                (click)="goToPage(totalPages)">
+
+          <span class="material-icons">
+            last_page
+          </span>
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- FLOATING ACTION DROPDOWN              -->
+<!-- OUTSIDE THE SCROLLABLE TABLE          -->
+<!-- ===================================== -->
+
+<div class="action-dropdown"
+     *ngIf="activeActionRow as actionRow"
+     [style.top.px]="menuTop"
+     [style.left.px]="menuLeft"
+     (click)="$event.stopPropagation()">
+
+  <button type="button"
+          (click)="editChecklist(actionRow)">
+
+    <span class="material-icons edit-icon">
+      edit
+    </span>
+
+    Edit
+
+  </button>
+
+  <button type="button"
+          class="delete-action"
+          (click)="deleteChecklist(actionRow)">
+
+    <span class="material-icons">
+      delete_outline
+    </span>
+
+    Delete
+
+  </button>
+
+</div>
+
+
+<!-- ===================================== -->
+<!-- DELETE CONFIRMATION POPUP             -->
+<!-- ===================================== -->
+
+<div class="delete-overlay"
+     *ngIf="showDeletePopup"
+     (click)="closeDeletePopup()">
+
+  <div class="delete-popup"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="delete-title"
+       (click)="$event.stopPropagation()">
+
+    <div class="delete-popup-header">
+
+      <span class="material-icons warning-icon">
+        warning_amber
+      </span>
+
+      <h3 id="delete-title">Delete Check-List</h3>
+
+      <button type="button"
+              class="popup-close"
+              aria-label="Close"
+              [disabled]="isDeleting"
+              (click)="closeDeletePopup()">
+
+        ×
+
+      </button>
+
+    </div>
+
+
+    <div class="delete-popup-body">
+
+      <p>
+        Are you sure you want to delete this check-list?
+      </p>
+
+      <div class="delete-client-details">
+
+        <strong>
+
+          {{ selectedDeleteChecklist?.checklist }}
+
+        </strong>
+
+        <small>
+
+          Project:
+          {{ selectedDeleteChecklist?.projectName }}
+
+        </small>
+
+        <small>
+
+          Category:
+          {{ selectedDeleteChecklist?.clientName ?? '-' }}
+
+        </small>
+
+      </div>
+
+      <div class="alert alert-error"
+           role="alert"
+           *ngIf="errorMessage">
+
+        {{ errorMessage }}
+
+      </div>
+
+    </div>
+
+
+    <div class="delete-popup-footer">
+
+      <button type="button"
+              class="btn btn-secondary"
+              [disabled]="isDeleting"
+              (click)="closeDeletePopup()">
+
+        Cancel
+
+      </button>
+
+      <button type="button"
+              class="btn btn-danger"
+              [disabled]="isDeleting"
+              (click)="confirmDelete()">
+
+        <span class="material-icons">
+          delete_outline
+        </span>
+
+        {{ isDeleting
+           ? 'Deleting...'
+           : 'Delete' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>

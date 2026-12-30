@@ -7,7 +7,25 @@
 
   <div class="nav-menu">
     <button class="nav-btn" [class.active]="isAssignProjectOpen" (click)="openAssignProjectPopup()">Project Tracking</button>
-    <button class="nav-btn" routerLink="/dashboard/create-order" routerLinkActive="active">Create Order</button> <button
+    <!-- <button class="nav-btn" routerLink="/dashboard/create-order" routerLinkActive="active">Create Order</button> -->
+
+ <button
+  *ngIf="!hideCreateOrderButton"
+  class="nav-btn"
+  routerLink="/dashboard/create-order"
+  routerLinkActive="active">
+  Create Order
+</button>
+
+<button
+  class="nav-btn"
+  routerLink="/dashboard/master/client-master"
+  routerLinkActive="active"
+  [routerLinkActiveOptions]="{ exact: false }">
+  Master
+</button>
+    
+    <button
       class="nav-btn" routerLink="/import-data" routerLinkActive="active" style="display: none;">Import Data</button>
     <button class="nav-btn" routerLink="/billing" routerLinkActive="active" style="display: none;">Billing</button>
     <button class="nav-btn" routerLink="/add-instruction" routerLinkActive="active" style="display: none;">Add Instruction</button>

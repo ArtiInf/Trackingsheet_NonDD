@@ -1,0 +1,502 @@
+<div class="users-container">
+    <div *ngIf="isLoading" class="loader-overlay">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <p>{{ loadingMessage }}</p>
+        </div>
+    </div>
+
+    <div class="dashboard-layout">
+        <div class="datatable-section">
+            <div class="card-header">
+                <div class="header-title-section">
+                    <div class="toolbar-container">
+                        <div class="toolbar-left">
+                            <a href="javascript:void(0)" class="back-btn" title="Back to Dashboard"
+                                (click)="goBack($event)">←</a>
+                            <span class="sheet-icon">📊</span>
+                            <span class="title-text">Valuation Sheet</span>
+
+                            <span class="project-details-badge">
+                                <strong>Project:</strong> {{ selectedProjectName || 'Valuation' }} |
+                                <strong>From:</strong> {{ selectedFromDate | date:'dd/MM/yyyy' }} |
+                                <strong>To:</strong> {{ selectedToDate | date:'dd/MM/yyyy' }}
+                            </span>
+                        </div>
+
+                        <div class="toolbar-right">
+                            <div class="search-box-wrapper">
+                                <input type="text" class="search-input" placeholder="Search..." [(ngModel)]="searchText"
+                                    (input)="onSearchChange()" />
+                            </div>
+                            <button type="button" class="refresh-btn" (click)="onRefreshClick()" title="Refresh Data">
+                                <span class="refresh-icon" [class.spinning]="isRefreshing">↻</span>
+                            </button>
+                            <button type="button" class="add-row-btn" (click)="addRow()">
+                                <span class="btn-icon">+</span> Add New Row
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div #gridWrapper class="table-responsive excel-grid-wrapper">
+
+                <table class="feedback-table excel-style-table" (keydown)="moveRow($event)">
+                    <thead>
+                        <tr>
+                            <th class="action-column-header sticky-header-action" [style.left.px]="0"
+                                style="width: 150px; min-width: 150px; max-width: 150px;"> Actions </th>
+                            <th *ngFor="let col of dynamicColumns; let colIndex = index"
+                                [className]="colIndex === 0 ? 'sticky-header-col1' : (colIndex === 1 ? 'sticky-header-col2' : '')"
+                                [style.left.px]="colIndex === 0 ? 150 : (colIndex === 1 ? 310 : null)">
+                                {{ col.label || col.key }}
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr *ngIf="trackingData.length === 0">
+                            <td [attr.colspan]="(dynamicColumns.length || 0) + 1" class="no-records">
+                                📁 No records found. Add a new row to get started.
+                            </td>
+                        </tr>
+
+                        <tr *ngFor="let row of trackingData; let rowIndex = index"
+                            [ngClass]="{ 'my-active-order-row': isCurrentUserActiveRow(row) }">
+                            <td class="action-cell sticky-cell-action" [style.left.px]="0">
+                                <div class="action-container"
+                                    [class.has-start]="!isProjectManager && !row.isNew && shouldShowStartButton(row)">
+
+                                    <button type="button"
+                                        *ngIf="!row.isNew && shouldShowStartButton(row) && hasPendingStartDatetime(row)"
+                                        class="action-btn start-process-inline-btn"
+                                        (click)="startUserProcess(rowIndex)">
+                                        Start Process
+                                    </button>
+
+                                    <button type="button" *ngIf="!row.isNew" class="action-btn update-fixed-btn"
+                                        (click)="saveOrUpdateRow(rowIndex)">Update</button>
+
+                                    <button type="button" *ngIf="row.isNew" class="action-btn save-btn"
+                                        (click)="saveOrUpdateRow(rowIndex)">Save</button>
+                                </div>
+                            </td>
+
+                            <td *ngFor="let col of dynamicColumns; let colIndex = index"
+                                [className]="colIndex === 0 ? 'sticky-cell-col1' : (colIndex === 1 ? 'sticky-cell-col2' : '')"
+                                [style.left.px]="colIndex === 0 ? 150 : (colIndex === 1 ? 310 : null)">
+
+                                <!-- Client Code Dropdown (handles any DB dataType & header casing) -->
+                                <ng-container *ngIf="isClientCodeColumn(col.key); else productTypeOrStandardField">
+                                    <select [(ngModel)]="row[col.key]"
+                                        [id]="col.key.replace(/ /g, '-').toLowerCase() + '-' + rowIndex"
+                                        (change)="onClientCodeSelect($event, rowIndex, col.key, row)"
+                                        [disabled]="isColumnInRangeToDisable(col.key, row)"
+                                        class="table-input excel-input">
+                                        <option value="">-- Select Client Code --</option>
+                                        <option *ngFor="let opt of clientCodeOptions" [value]="opt.value">
+                                            {{ opt.label }}
+                                        </option>
+                                    </select>
+                                </ng-container>
+
+                                <!-- Product Type Dropdown (all options listed; auto-selects on Client Code change) -->
+                                <ng-template #productTypeOrStandardField>
+                                    <ng-container *ngIf="isProductTypeColumn(col.key); else standardDynamicField">
+                                        <select [(ngModel)]="row[col.key]"
+                                            [id]="col.key.replace(/ /g, '-').toLowerCase() + '-' + rowIndex"
+                                            (change)="onDropdownChange($event, rowIndex, col.key, row)"
+                                            [disabled]="isColumnInRangeToDisable(col.key, row)"
+                                            class="table-input excel-input">
+                                            <option value="">-- Select Product Type --</option>
+                                            <option *ngFor="let opt of productTypeOptions" [value]="opt">
+                                                {{ opt }}
+                                            </option>
+                                        </select>
+                                    </ng-container>
+                                </ng-template>
+
+                                <!-- All Other Database-Driven Dynamic Columns -->
+                                <ng-template #standardDynamicField>
+                                    <div [ngSwitch]="col.dataType">
+
+                                        <select *ngSwitchCase="'dropdown'" [(ngModel)]="row[col.key]"
+                                            [id]="col.key.replace(/ /g, '-').toLowerCase() + '-' + rowIndex"
+                                            (change)="onDropdownChange($event, rowIndex, col.key, row)"
+                                            class="table-input excel-input"
+                                            [disabled]="isColumnInRangeToDisable(col.key, row)">
+                                            <option value="">-- Select --</option>
+                                            <option *ngFor="let opt of col.options" [value]="opt">
+                                                {{ opt }}
+                                            </option>
+                                        </select>
+
+                                        <ng-container *ngSwitchCase="'datetime'">
+                                            <input type="text" [value]="row[col.key] || ''"
+                                                [id]="col.key.replace(/ /g, '-').toLowerCase() + '-' + rowIndex"
+                                                (focus)="onDateTimeFocus($event, rowIndex, col.key)"
+                                                (input)="updateSelectValue($event, rowIndex, col.key)"
+                                                [readonly]="isReadOnlyDateTime(col.key)"
+                                                [disabled]="isColumnInRangeToDisable(col.key, row)"
+                                                class="table-input excel-input readonly-input"
+                                                placeholder="MM/DD/YYYY HH:mm" />
+                                        </ng-container>
+
+                                        <ng-container *ngSwitchCase="'date'">
+                                            <div *ngIf="isProjectManager && isOrderDateColumn(col.key); else defaultDateInput"
+                                                style="position: relative; display: flex; align-items: center;">
+                                                <input type="text" [value]="row[col.key] || ''"
+                                                    placeholder="DD-MMM-YYYY" readonly class="table-input excel-input"
+                                                    style="width: 100%; padding-right: 30px;" />
+                                                <input type="date" #picker
+                                                    (change)="onPmDateSelection($event, rowIndex, col.key)"
+                                                    [disabled]="isColumnInRangeToDisable(col.key, row)" [max]="today"
+                                                    class="pm-picker" />
+                                            </div>
+
+                                            <ng-template #defaultDateInput>
+                                                <input type="text" [value]="row[col.key] || ''"
+                                                    (focus)="setDefaultDate($event, rowIndex, col)"
+                                                    (input)="updateSelectValue($event, rowIndex, col.key)"
+                                                    [readonly]="isOrderDateColumn(col.key)"
+                                                    [disabled]="isColumnInRangeToDisable(col.key, row)"
+                                                    class="table-input excel-input" placeholder="DD-MM-YYYY" />
+                                            </ng-template>
+                                        </ng-container>
+
+                                        <input *ngSwitchCase="'int'" type="number" [value]="row[col.key]"
+                                            [id]="col.key.replace(/ /g, '-').toLowerCase() + '-' + rowIndex"
+                                            (input)="updateSelectValue($event, rowIndex, col.key)"
+                                            [disabled]="isColumnInRangeToDisable(col.key, row)"
+                                            class="table-input excel-input text-right" />
+
+                                        <input *ngSwitchCase="'number'" type="number" [value]="row[col.key]"
+                                            [id]="col.key.replace(/ /g, '-').toLowerCase() + '-' + rowIndex"
+                                            (input)="updateSelectValue($event, rowIndex, col.key)"
+                                            [disabled]="isColumnInRangeToDisable(col.key, row)"
+                                            class="table-input excel-input text-right" />
+
+                                        <ng-container *ngSwitchDefault>
+                                            <select *ngIf="col.dataType === 'process'; else normalTextBox"
+                                                [(ngModel)]="row[col.key]" [id]="col.key.toLowerCase() + '-' + rowIndex"
+                                                (change)="onDynamicProcessChange($event, rowIndex, col.key)"
+                                                [disabled]="isColumnInRangeToDisable(col.key, row)"
+                                                class="table-input excel-input clickable-pqa">
+                                                <option value="">-- Select --</option>
+                                                <option *ngIf="row[col.key]" [value]="row[col.key]">
+                                                    {{ row[col.key] }}
+                                                </option>
+                                                <ng-container *ngIf="isProjectManager">
+                                                    <ng-container *ngFor="let userCode of projectUserCodes">
+                                                        <option *ngIf="userCode !== row[col.key]" [value]="userCode">
+                                                            {{ userCode }}
+                                                        </option>
+                                                    </ng-container>
+                                                </ng-container>
+                                                <ng-container *ngIf="!isProjectManager">
+                                                    <option *ngIf="!row[col.key] && loggedInUserCode"
+                                                        [value]="loggedInUserCode">
+                                                        {{ loggedInUserCode }}
+                                                    </option>
+                                                </ng-container>
+                                            </select>
+
+                                            <ng-template #normalTextBox>
+                                                <input *ngIf="col.key === 'Final Status'; else plainTextBox" type="text"
+                                                    [value]="row['Final Status'] || row['2nd Reviewer Status'] || row['1st  Reviewer Status'] || ''"
+                                                    readonly class="table-input excel-input readonly-input"
+                                                    placeholder="Final Status" />
+
+                                                <!-- <ng-template #plainTextBox>
+                                                    <input type="text" [value]="row[col.key]" #firstInput
+                                                        [id]="col.key.replace(/ /g, '-').toLowerCase() + '-' + rowIndex"
+                                                        (input)="updateSelectValue($event, rowIndex, col.key)"
+                                                        (blur)="onProcessBlur(col.key, row)"
+                                                        [readonly]="isReadOnlyTextField(col.key, row)"
+                                                        [disabled]="isColumnInRangeToDisable(col.key, row)"
+                                                        [class.readonly-input]="isTatColumn(col.key)"
+                                                        [title]="(col.key === 'Order#' || col.key.toLowerCase() === 'order number') ? row[col.key] : ''"
+                                                        class="table-input excel-input" />
+                                                </ng-template> -->
+
+
+                                                <ng-template #plainTextBox>
+                                                    <input type="text" [(ngModel)]="row[col.key]"
+                                                        [id]="col.key.replace(/ /g, '-').toLowerCase() + '-' + rowIndex"
+                                                        [name]="'field-' + col.fieldConfigId + '-' + rowIndex"
+                                                        autocomplete="new-password"
+                                                        (ngModelChange)="row.isModify = true; row.modifiedColumn = col.key"
+                                                        (blur)="onProcessBlur(col.key, row)"
+                                                        [readonly]="isReadOnlyTextField(col.key, row)"
+                                                        [disabled]="isColumnInRangeToDisable(col.key, row)"
+                                                        [class.readonly-input]="isTatColumn(col.key)"
+                                                        class="table-input excel-input" />
+                                                </ng-template>
+
+                                            </ng-template>
+                                        </ng-container>
+                                    </div>
+                                </ng-template>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Received & Delivered Time Modal -->
+
+    <div *ngIf="isSystemTimePopupOpen"
+        style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 1050; padding: 20px;">
+        <div
+            style="background: #ffffff; border-radius: 12px; width: 600px; max-width: 95vw; min-height: 360px; box-shadow: 0 24px 54px rgba(15, 23, 42, 0.32); border: 1px solid #cbd5e1; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box;">
+
+            <!-- Modal Header -->
+            <div
+                style="display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%); border-bottom: 1px solid #e2e8f0;">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div
+                        style="width: 38px; height: 38px; border-radius: 8px; background: #1d4ed8; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600; flex-shrink: 0;">
+                        ⏱
+                    </div>
+                    <div>
+                        <h4
+                            style="margin: 0; font-size: 18px; font-weight: 700; color: #0f172a; letter-spacing: -0.015em;">
+                            Set System Received & Delivered Time
+                        </h4>
+                    </div>
+                </div>
+                <button type="button" (click)="closeSystemTimePopup()" title="Close"
+                    style="background: #ffffff; border: 1px solid #e2e8f0; font-size: 20px; line-height: 1; color: #475569; cursor: pointer; width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center;">
+                    ×
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div
+                style="padding: 26px 28px; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px;">
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px;">
+                    <label for="popupSystemReceivedTime"
+                        style="display: block; font-size: 13.5px; font-weight: 600; color: #1e293b; margin-bottom: 8px;">
+                        System Received Time
+                    </label>
+                    <input id="popupSystemReceivedTime" type="text" [(ngModel)]="popupSystemReceivedTime"
+                        placeholder="MM/DD/YYYY hh:mm AM/PM CT" autocomplete="off"
+                        style="width: 100%; height: 42px; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 14.5px; color: #0f172a; background: #ffffff; box-sizing: border-box; outline: none;" />
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px;">
+                    <label for="popupSystemDeliveredTime"
+                        style="display: block; font-size: 13.5px; font-weight: 600; color: #1e293b; margin-bottom: 8px;">
+                        System Delivered Time
+                    </label>
+                    <input id="popupSystemDeliveredTime" type="text" [(ngModel)]="popupSystemDeliveredTime"
+                        placeholder="MM/DD/YYYY hh:mm AM/PM CT" autocomplete="off"
+                        style="width: 100%; height: 42px; padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 14.5px; color: #0f172a; background: #ffffff; box-sizing: border-box; outline: none;" />
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div
+                style="display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 16px 28px; background: #f8fafc; border-top: 1px solid #e2e8f0;">
+                <button type="button" (click)="closeSystemTimePopup()"
+                    style="padding: 9px 20px; border: 1px solid #cbd5e1; background: #ffffff; color: #334155; border-radius: 7px; cursor: pointer; font-size: 14px; font-weight: 600;">
+                    Cancel
+                </button>
+
+                <button type="button" (click)="applySystemTimesAndTat()"
+                    style="padding: 9px 26px; border: none; background: #0741e2; color: #ffffff; border-radius: 7px; cursor: pointer; font-size: 14px; font-weight: 600; box-shadow: 0 2px 6px rgba(29, 78, 216, 0.35);">
+                    Set
+                </button>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Rejection Modal-->
+
+    <!-- <div *ngIf="isRejectionModalOpen" class="rej-modal-backdrop" (mousedown)="onRejBackdropMouseDown($event)"
+        (click)="onRejBackdropClick($event)">
+
+        <div class="rej-modal-dialog" (mousedown)="$event.stopPropagation()" (click)="$event.stopPropagation()">
+          
+            <div class="rej-modal-header">
+                <div class="rej-modal-title-wrap">
+                    <span class="rej-modal-icon" aria-hidden="true">!</span>
+                    <h4 id="rejModalTitle" class="rej-modal-title">Rejection</h4>
+                    <span *ngIf="rejectionOrderNumber" class="rej-order-pill">
+                        Order# {{ rejectionOrderNumber }}
+                    </span>
+                </div>
+                <button type="button" class="rej-close-btn" (click)="closeRejectionModal(true)" title="Close"
+                    aria-label="Close">
+                    ×
+                </button>
+            </div>
+
+
+           
+            <div class="rej-modal-body">
+               
+                <div class="rej-search-row">
+                    <input type="text" class="rej-search-input" [(ngModel)]="rejectionSearchText"
+                        (keyup.enter)="searchRejections()" placeholder="Search rejection..." autocomplete="off" />
+                    <button type="button" class="rej-search-btn" (click)="searchRejections()"
+                        [disabled]="isLoadingRejections">
+                        {{ isLoadingRejections ? 'Searching...' : 'Search' }}
+                    </button>
+                </div>
+
+                
+                <div class="rej-grid-wrap">
+                    <table class="rej-grid-table">
+                        <thead>
+                            <tr>
+                                <th class="rej-col-marker"></th>
+                                <th>Rejection</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let item of rejectionList" class="rej-grid-row"
+                                [class.is-selected]="selectedRejectionMaster?.rejectionId === item.rejectionId"
+                                (click)="selectRejectionMaster(item)" (dblclick)="copyRejectionToNew(item)"
+                                title="Click to select, double-click to copy into Enter New Rejection">
+                                <td class="rej-col-marker">
+                                    {{ selectedRejectionMaster?.rejectionId === item.rejectionId ? '▸' : '' }}
+                                </td>
+                                <td class="rej-col-text">{{ item.rejection }}</td>
+                            </tr>
+
+                            <tr *ngIf="isLoadingRejections">
+                                <td colspan="2" class="rej-grid-empty">Loading rejections...</td>
+                            </tr>
+
+                            <tr *ngIf="!isLoadingRejections && rejectionList.length === 0">
+                                <td colspan="2" class="rej-grid-empty">No rejections found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+              
+                <div class="rej-field-group">
+                    <label class="rej-label" for="rejPreviousText">Previous Rejection</label>
+                    <textarea id="rejPreviousText" class="rej-textarea" rows="3" [(ngModel)]="previousRejectionText"
+                        [ngModelOptions]="{ standalone: true }" placeholder="Enter or review previous rejection...">
+                    </textarea>
+                </div>
+
+              
+                <div class="rej-field-group">
+                    <label class="rej-label" for="rejNewText">Enter New Rejection</label>
+                    <textarea id="rejNewText" class="rej-textarea" rows="4" [(ngModel)]="newRejectionText"
+                        placeholder="Type a new rejection to add to master..."></textarea>
+                </div>
+            </div>
+
+           
+            <div class="rej-modal-footer">
+                <button type="button" class="rej-btn rej-btn-primary" (click)="addNewRejection()"
+                    [disabled]="isSavingRejection">
+                    {{ isSavingRejection ? 'Adding...' : 'Add' }}
+                </button>
+
+                <button type="button" class="rej-btn rej-btn-success" [disabled]="isSavingRejection"
+                    (click)="confirmRejectionModal()">
+                    OK
+                </button>
+                <button type="button" class="rej-btn rej-btn-secondary" (click)="closeRejectionModal(true)"
+                    [disabled]="isSavingRejection">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div> -->
+    <div class="rej-modal-backdrop" *ngIf="isRejectionModalOpen" (mousedown)="onRejBackdropMouseDown($event)"
+        (click)="onRejBackdropClick($event)">
+        <div class="rej-modal-card" (click)="$event.stopPropagation()">
+            <div class="rej-modal-header">
+                <h3>Add Rejection</h3>
+                <button type="button" class="rej-close-btn" (click)="closeRejectionModal(true)" aria-label="Close">
+                    ×
+                </button>
+            </div>
+
+            <div class="rej-modal-body">
+                <div class="rej-order-meta">
+                    <strong>Order# :</strong> {{ rejectionOrderNumber || '-' }}
+                </div>
+
+                <label class="rej-field-label" for="newRejectionTextarea">
+                    Rejection <span class="rej-required">*</span>
+                </label>
+
+                <textarea id="newRejectionTextarea" class="rej-textarea" rows="5" [(ngModel)]="newRejectionText"
+                    [disabled]="isSavingRejection" placeholder="Enter rejection details...">
+      </textarea>
+            </div>
+
+            <div class="rej-modal-footer">
+                <button type="button" class="rej-btn-cancel" (click)="closeRejectionModal(true)"
+                    [disabled]="isSavingRejection">
+                    Cancel
+                </button>
+                <button type="button" class="rej-btn-add" (click)="saveAndApplyRejection()"
+                    [disabled]="isSavingRejection">
+                    {{ isSavingRejection ? 'Adding...' : 'Add' }}
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div *ngIf="isProcessTypePopupOpen" class="process-type-backdrop" (click)="closeProcessTypePopup(true)">
+        <div class="process-type-modal" (click)="$event.stopPropagation()">
+            <div class="process-type-header">
+                <h4>Select the Process Type</h4>
+                <button type="button" class="process-type-close" (click)="closeProcessTypePopup(true)"
+                    aria-label="Close">
+                    ×
+                </button>
+            </div>
+
+            <div class="process-type-body">
+                <label for="processTypeSelect" class="process-type-label">Process Type</label>
+                <select id="processTypeSelect" class="process-type-select" [(ngModel)]="selectedProcessTypeId">
+                    <option value="">-- Select Process Type --</option>
+                    <option *ngFor="let item of processTypeList" [value]="item.processId ?? item.ProcessId">
+                        {{ item.processAlias || item.ProcessAlias || item.processName || item.ProcessName }}
+                    </option>
+                </select>
+            </div>
+
+            <div class="process-type-footer">
+                <button type="button" class="btn-process-cancel" (click)="closeProcessTypePopup(true)">
+                    Cancel
+                </button>
+                <button type="button" class="btn-process-ok" (click)="confirmProcessTypePopup()">
+                    OK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div *ngIf="isFeedbackPopupOpen"
+        style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 200000; padding: 20px;">
+        <div
+            style="position: relative; background: #ffffff; border-radius: 12px; width: 900px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 54px rgba(15, 23, 42, 0.32); border: 1px solid #cbd5e1;">
+            <button type="button" (click)="closeFeedbackPopup(true)" aria-label="Close"
+                style="position: sticky; top: 12px; float: right; margin: 12px 14px 0 0; z-index: 10; width: 32px; height: 32px; border: none; border-radius: 6px; background: #dc2626; color: #ffffff; font-size: 18px; line-height: 1; cursor: pointer;">
+                ×
+            </button>
+
+            <app-feedback-process [projectId]="projectId" [projectName]="selectedProjectName"
+                [orderDate]="getOrderDate(selectedRowData)" [orderNumber]="getOrderNumber(selectedRowData)"
+                [processName]="currentFeedbackProcessName" [previousProcessName]="currentPreviousProcessName"
+                [pqa]="currentFeedbackPqa" [empcode]="loggedInUserCode" [empId]="loggedInEmpId"
+                [processId]="processId || 0" [currentRowIndex]="feedbackTargetRowIndex"
+                (feedbackSubmitted)="onFeedbackSubmitted($event)" (closePopupEvent)="closeFeedbackPopup(true)">
+            </app-feedback-process>
+        </div>
+    </div>
+</div>
