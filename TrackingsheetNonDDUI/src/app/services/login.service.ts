@@ -130,4 +130,7 @@ const psuedoName = loginRes.PsuedoName || loginRes.psuedoName || '';
 
     return this.http.get<any[]>(trackingApiUrl, { params });
   }
+  getUserByCode(userCode: string): Observable<any[]> {
+  return this.http.get<any[]>(`${this.baseUrl}/Login/${userCode}`);
+}
 }

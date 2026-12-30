@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit ,ChangeDetectorRef} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, Router, RouterLink, RouterLinkActive, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
@@ -16,14 +16,13 @@ import { ProjectDetails } from '../ProjectDetails/ProjectDetails.component';
 export class MainLayoutComponent implements OnInit {
   userName: string | null = null;
   isAssignProjectOpen: boolean = false;
+showMasterButton: boolean = false;
 
-
-// Tracks whether the active route is Valuation Sheet so "Create Order" can be hidden
   isValuationSheetRoute: boolean = false;
   hideCreateOrderButton: boolean = false;
   private routerSubscription?: Subscription;
-
-  constructor(private authService: AuthService, private router: Router) {
+private codeSubscription?: Subscription;
+  constructor(private authService: AuthService, private router: Router,private cdr: ChangeDetectorRef) {
     this.updateValuationSheetRouteState(this.router.url);
 
     this.routerSubscription = this.router.events.pipe(
@@ -46,9 +45,31 @@ export class MainLayoutComponent implements OnInit {
     this.authService.userName$.subscribe(name => {
       this.userName = name;
     });
+   this.codeSubscription = this.authService.Code$.subscribe(code => {
+      if (code && code !== 'N/A') {
+        this.loadDomainByUserCode(code);
+      } else {
+        this.showMasterButton = false;
+        this.cdr.detectChanges();
+      }
+    });
   }
+  
 
-
+private loadDomainByUserCode(userCode: string): void {
+    this.authService.getUserByCode(userCode).subscribe({
+      next: (rows) => {
+        const domainVal = rows?.[0]?.Domain ?? rows?.[0]?.domain ?? rows?.[0]?.DomainId;
+        this.showMasterButton = Number(domainVal) === 4;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Error calling GetUserByCode:', err);
+        this.showMasterButton = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
 
   openAssignProjectPopup() {
     this.isAssignProjectOpen = true;
@@ -65,6 +86,7 @@ export class MainLayoutComponent implements OnInit {
   }
 
   logout() {
+    this.showMasterButton = false;
     this.authService.logout();
     this.router.navigate(['/login']);
   }
