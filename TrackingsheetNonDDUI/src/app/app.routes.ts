@@ -12,6 +12,7 @@ import { ClientMasterComponent } from './master/client-master/client-master';
 import { ChecklistMasterComponent } from './master/checklist-master/checklist-master'
 import { ValuationSheet } from './valuation-sheet/valuation-sheet'
 
+import { authGuard } from './guards/auth-guard'
 export const routes: Routes = [
   {
     path: '',
