@@ -223,9 +223,9 @@ namespace TrackingsheetNonDD.Master.Controllers
             }
         }
 
-       
 
-   
+
+
 
 
         //  HANDLE STORED PROCEDURE ERRORS
@@ -246,7 +246,7 @@ namespace TrackingsheetNonDD.Master.Controllers
             });
         }
 
-        
+
         [HttpGet("GetProcessTypesByProjectId")]
         public async Task<IActionResult> GetProcessTypesByProjectId([FromQuery] long projectId)
         {
@@ -265,6 +265,39 @@ namespace TrackingsheetNonDD.Master.Controllers
             {
                 return StatusCode(500, new { isSuccess = false, message = ex.Message });
             }
+        }
+
+
+        private long GetCurrentUserId(long employeeId)
+
+        {
+            if (User.Identity?.IsAuthenticated == true)
+            {
+
+                var rawId = User.FindFirst("UserID")?.Value
+
+                          ?? User.FindFirst("EmployeeID")?.Value
+
+                          ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+
+                          ?? User.FindFirst("sub")?.Value;
+
+
+                if (long.TryParse(rawId, out var claimUserId) && claimUserId > 0)
+                {
+                    return claimUserId;
+                }
+
+            }
+            var configuration = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+            var environment = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
+            var allowFallback = configuration.GetValue<bool>("MasterTesting:AllowEmployeeIdFallback");
+            if ((environment.IsDevelopment() || allowFallback) && employeeId > 0)
+
+            {
+                return employeeId;
+            }
+            return 0;
         }
     }
 }
