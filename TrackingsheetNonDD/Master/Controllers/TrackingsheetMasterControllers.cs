@@ -269,35 +269,21 @@ namespace TrackingsheetNonDD.Master.Controllers
 
 
         private long GetCurrentUserId(long employeeId)
-
         {
             if (User.Identity?.IsAuthenticated == true)
             {
+                var claimUserId = User.Claims
+                    .Where(c => c.Type is "UserID" or "userId" or "EmployeeID" or "employeeId"
+                             or ClaimTypes.NameIdentifier or "sub")
+                    .Select(c => long.TryParse(c.Value, out var id) ? id : 0L)
+                    .FirstOrDefault(id => id > 0);
 
-                var rawId = User.FindFirst("UserID")?.Value
-
-                          ?? User.FindFirst("EmployeeID")?.Value
-
-                          ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-
-                          ?? User.FindFirst("sub")?.Value;
-
-
-                if (long.TryParse(rawId, out var claimUserId) && claimUserId > 0)
+                if (claimUserId > 0)
                 {
                     return claimUserId;
                 }
-
             }
-            var configuration = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
-            var environment = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
-            var allowFallback = configuration.GetValue<bool>("MasterTesting:AllowEmployeeIdFallback");
-            if ((environment.IsDevelopment() || allowFallback) && employeeId > 0)
-
-            {
-                return employeeId;
-            }
-            return 0;
+            return employeeId > 0 ? employeeId : 0;
         }
     }
 }

@@ -544,10 +544,16 @@ namespace TrackingsheetNonDD.Controllers
         [HttpGet("GetServerDate")]
         public IActionResult GetServerDate()
         {
-            var serverDate = DateTime.Now.ToString(
+            var istZone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
+            var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, istZone);
+
+            var effectiveDate = now.Hour >= 19 ? now.Date : now.Date.AddDays(-1);
+
+            var serverDate = effectiveDate.ToString(
                 "dd-MMM-yyyy",
                 System.Globalization.CultureInfo.InvariantCulture
             );
+
             return Ok(new { serverDate });
         }
 
