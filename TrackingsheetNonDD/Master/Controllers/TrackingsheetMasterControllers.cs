@@ -222,39 +222,36 @@ namespace TrackingsheetNonDD.Master.Controllers
                 return HandleDatabaseError(ex);
             }
         }
+
         //  GET LOGGED-IN USER ID
         private long GetCurrentUserId(long employeeId)
         {
-            // Future JWT authentication
-            //if (User.Identity?.IsAuthenticated == true)
-            //{
-            //    var userId = User.FindFirst("UserID")?.Value
-            //              ?? User.FindFirst("EmployeeID")?.Value
-            //              ?? User.FindFirst(
-            //                  ClaimTypes.NameIdentifier)?.Value
-            //              ?? User.FindFirst("sub")?.Value;
 
-            //    return long.TryParse(userId, out long id) && id > 0
-            //        ? id
-            //        : 0;
-            //}
-#if DEBUG
-            // Temporary fallback for isolated test environments only
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                var rawId = User.FindFirst("UserID")?.Value
+                          ?? User.FindFirst("EmployeeID")?.Value
+                          ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                          ?? User.FindFirst("sub")?.Value;
+
+                if (long.TryParse(rawId, out var claimUserId) && claimUserId > 0)
+                {
+                    return claimUserId;
+                }
+            }
+
             var configuration = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
             var environment = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
-            if (environment.IsDevelopment() && configuration.GetValue<bool>("MasterTesting:AllowEmployeeIdFallback"))
-            {
-                return employeeId > 0 ? employeeId : 0;
-            }
-#endif
+            var allowFallback = configuration.GetValue<bool>("MasterTesting:AllowEmployeeIdFallback");
 
-            bool isDevelopment = environment.IsDevelopment();
-            bool allowFallback = configuration.GetValue<bool>("MasterTesting:AllowEmployeeIdFallback");
-            Console.WriteLine($"EmployeeID: {employeeId}");
-            Console.WriteLine($"IsDevelopment: {isDevelopment}");
-            Console.WriteLine($"AllowFallback: {allowFallback}");
+            if ((environment.IsDevelopment() || allowFallback) && employeeId > 0)
+            {
+                return employeeId;
+            }
+
             return 0;
         }
+
 
         //  HANDLE STORED PROCEDURE ERRORS
         private IActionResult HandleDatabaseError(SqlException ex)
