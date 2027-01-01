@@ -13,6 +13,7 @@ import { ChecklistMasterComponent } from './master/checklist-master/checklist-ma
 import { ValuationSheet } from './valuation-sheet/valuation-sheet'
 
 import { authGuard } from './guards/auth-guard'
+
 export const routes: Routes = [
   {
     path: '',
@@ -27,6 +28,8 @@ export const routes: Routes = [
   {
     path: 'dashboard', 
     component: MainLayoutComponent,
+    canActivate: [authGuard],
+    canActivateChild: [authGuard],
     children: [
       { path: '', component: UsersComponent }, 
       { path: 'project-details', component: ProjectDetails },

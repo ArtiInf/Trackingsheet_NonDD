@@ -406,7 +406,7 @@ select.excel-input {
 
 .excel-grid-wrapper::-webkit-scrollbar {
   width: 8px;
-  height: 8px;
+  height: 16px;
 }
 
 .excel-grid-wrapper::-webkit-scrollbar-track {
@@ -414,8 +414,9 @@ select.excel-input {
 }
 
 .excel-grid-wrapper::-webkit-scrollbar-thumb {
-  background: #7fceee;
-  border-radius: 4px;
+ background: #5b9ab3;
+  border-radius: 6px;
+  border: 2px solid #f1f3f5;
 }
 
 .excel-grid-wrapper::-webkit-scrollbar-thumb:hover {
@@ -1601,30 +1602,54 @@ tr.my-active-order-row td.sticky-cell-col2 {
   flex: 1;
 }
 /* Valuation Sheet only: force alignment inside the feedback modal */
+/* Valuation Sheet only: balanced spacing inside FeedbackProcess */
 :host ::ng-deep .vs-feedback-popup app-feedback-process .row,
 :host ::ng-deep .vs-feedback-popup app-feedback-process .form-row,
-:host ::ng-deep .vs-feedback-popup app-feedback-process .form-grid,
 :host ::ng-deep .vs-feedback-popup app-feedback-process [class*="row"],
 :host ::ng-deep .vs-feedback-popup app-feedback-process [class*="grid"] {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  align-items: flex-end !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px 14px !important;
+  margin-bottom: 10px !important;
+  align-items: end !important;
+}
+
+:host ::ng-deep .vs-feedback-popup app-feedback-process [class*="col-"],
+:host ::ng-deep .vs-feedback-popup app-feedback-process .form-group {
+  width: 100% !important;
+  max-width: 100% !important;
+  flex: none !important;
+  padding: 0 !important;
+  margin-bottom: 6px !important;
 }
 
 :host ::ng-deep .vs-feedback-popup app-feedback-process label {
   display: block !important;
+  margin-bottom: 4px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
   white-space: nowrap !important;
-  margin-bottom: 6px !important;
 }
 
-:host ::ng-deep .vs-feedback-popup app-feedback-process input[type="date"],
-:host ::ng-deep .vs-feedback-popup app-feedback-process input.form-control[type="date"] {
-  height: 38px !important;
-  min-width: 165px !important;
-  padding: 6px 10px !important;
+:host ::ng-deep .vs-feedback-popup app-feedback-process input:not([type="checkbox"]):not([type="radio"]),
+:host ::ng-deep .vs-feedback-popup app-feedback-process select {
+  width: 100% !important;
+  height: 34px !important;
+  padding: 4px 10px !important;
+  font-size: 13px !important;
   box-sizing: border-box !important;
 }
 
+:host ::ng-deep .vs-feedback-popup app-feedback-process textarea {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  min-height: 58px !important;
+  height: 58px !important;
+  padding: 6px 10px !important;
+  font-size: 13px !important;
+  box-sizing: border-box !important;
+}
 @media (max-width: 768px) {
   .rej-modal-backdrop {
     padding: 68px 10px 14px;

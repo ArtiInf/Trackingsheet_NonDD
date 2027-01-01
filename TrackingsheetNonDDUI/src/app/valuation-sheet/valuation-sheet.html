@@ -483,7 +483,7 @@
 
     <div *ngIf="isFeedbackPopupOpen"
         style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 200000; padding: 20px;">
-        <div
+        <div class="vs-feedback-popup"
             style="position: relative; background: #ffffff; border-radius: 12px; width: 900px; max-width: 95vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 54px rgba(15, 23, 42, 0.32); border: 1px solid #cbd5e1;">
             <button type="button" (click)="closeFeedbackPopup(true)" aria-label="Close"
                 style="position: sticky; top: 12px; float: right; margin: 12px 14px 0 0; z-index: 10; width: 32px; height: 32px; border: none; border-radius: 6px; background: #dc2626; color: #ffffff; font-size: 18px; line-height: 1; cursor: pointer;">
