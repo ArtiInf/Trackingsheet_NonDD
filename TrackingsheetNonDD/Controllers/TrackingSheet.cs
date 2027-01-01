@@ -547,7 +547,7 @@ namespace TrackingsheetNonDD.Controllers
             var istZone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");
             var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, istZone);
 
-            var effectiveDate = now.Hour >= 19 ? now.Date : now.Date.AddDays(-1);
+            var effectiveDate = now.Hour >= 19 ? now.Date.AddDays(+1) : now.Date.AddDays(-1);
 
             var serverDate = effectiveDate.ToString(
                 "dd-MMM-yyyy",
