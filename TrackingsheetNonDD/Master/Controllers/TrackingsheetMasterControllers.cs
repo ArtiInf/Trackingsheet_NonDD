@@ -223,34 +223,9 @@ namespace TrackingsheetNonDD.Master.Controllers
             }
         }
 
-        //  GET LOGGED-IN USER ID
-        private long GetCurrentUserId(long employeeId)
-        {
+       
 
-            if (User.Identity?.IsAuthenticated == true)
-            {
-                var rawId = User.FindFirst("UserID")?.Value
-                          ?? User.FindFirst("EmployeeID")?.Value
-                          ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                          ?? User.FindFirst("sub")?.Value;
-
-                if (long.TryParse(rawId, out var claimUserId) && claimUserId > 0)
-                {
-                    return claimUserId;
-                }
-            }
-
-            var configuration = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
-            var environment = HttpContext.RequestServices.GetRequiredService<IWebHostEnvironment>();
-            var allowFallback = configuration.GetValue<bool>("MasterTesting:AllowEmployeeIdFallback");
-
-            if ((environment.IsDevelopment() || allowFallback) && employeeId > 0)
-            {
-                return employeeId;
-            }
-
-            return 0;
-        }
+   
 
 
         //  HANDLE STORED PROCEDURE ERRORS

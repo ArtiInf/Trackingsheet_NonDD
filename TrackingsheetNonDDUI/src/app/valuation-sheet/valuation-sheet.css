@@ -1600,7 +1600,30 @@ tr.my-active-order-row td.sticky-cell-col2 {
   outline: none;
   flex: 1;
 }
+/* Valuation Sheet only: force alignment inside the feedback modal */
+:host ::ng-deep .vs-feedback-popup app-feedback-process .row,
+:host ::ng-deep .vs-feedback-popup app-feedback-process .form-row,
+:host ::ng-deep .vs-feedback-popup app-feedback-process .form-grid,
+:host ::ng-deep .vs-feedback-popup app-feedback-process [class*="row"],
+:host ::ng-deep .vs-feedback-popup app-feedback-process [class*="grid"] {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: flex-end !important;
+}
 
+:host ::ng-deep .vs-feedback-popup app-feedback-process label {
+  display: block !important;
+  white-space: nowrap !important;
+  margin-bottom: 6px !important;
+}
+
+:host ::ng-deep .vs-feedback-popup app-feedback-process input[type="date"],
+:host ::ng-deep .vs-feedback-popup app-feedback-process input.form-control[type="date"] {
+  height: 38px !important;
+  min-width: 165px !important;
+  padding: 6px 10px !important;
+  box-sizing: border-box !important;
+}
 
 @media (max-width: 768px) {
   .rej-modal-backdrop {

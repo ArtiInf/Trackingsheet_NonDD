@@ -40,10 +40,13 @@
         <div class="form-group">
             <label>Error Type :</label>
             <select [(ngModel)]="errorType">
-                <option value="">Select</option>
+                <option value="">Select</option>             
+                <option value="No Feedback">No Feedback</option>
+                <option value="Line Missing">Careless</option>
+                <option value="Line Missing">Conceptual</option>
+                    
                 <option value="Technical">Technical</option>
                 <option value="Process Deviation">Process Deviation</option>
-                <option value="No Feedback">No Feedback</option>
                 <option value="Spelling Mistake">Spelling Mistake</option>
                 <option value="Word Missing">Word Missing</option>
                 <option value="Field Missing">Field Missing</option>

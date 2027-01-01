@@ -674,11 +674,14 @@ isTatColumn(colKey: string): boolean {
     );
   }
 
-
-  isReadOnlyTextField(colKey: string, row: any): boolean {
+isReadOnlyTextField(colKey: string, row: any): boolean {
     const lower = (colKey ?? '').toLowerCase();
     const isOrderCol = lower === 'order#' || lower === 'order number';
-    return (isOrderCol && !row?.isNew && !this.isProjectManager) || this.isTatColumn(colKey);
+    return (
+      (isOrderCol && !row?.isNew && !this.isProjectManager) ||
+      this.isTatColumn(colKey) ||
+      (!this.isProjectManager && this.isOrderDateColumn(colKey))
+    );
   }
 
   private hasMeaningfulValue(val: any): boolean {
@@ -781,6 +784,10 @@ isTatColumn(colKey: string): boolean {
   isColumnInRangeToDisable(colKey: string, row: any): boolean {
     if (!row) return false;
     const norm = this.normalizeHeaderKey(colKey);
+
+    if (norm === 'orderdate' && !this.isProjectManager) {
+      return true;
+    }
 
     // 1. Always-locked calculated / auto-set system fields
     if (
@@ -1078,7 +1085,7 @@ isTatColumn(colKey: string): boolean {
   }
 
 
-  addRow(): void {
+ addRow(): void {
     if (this.dynamicColumns.length === 0) return;
 
     const todayOrderDate = this.getTodayDateForOrder();
@@ -1091,10 +1098,33 @@ isTatColumn(colKey: string): boolean {
     this.trackingData = [...this.trackingData, newRow];
     this.originalTrackingData = [...this.trackingData];
 
+    const newRowIndex = this.trackingData.length - 1;
     this.cdr.detectChanges();
 
+    // Fetch authoritative server date for new row's Order Date (keeps fallback on error)
+    this.http
+      .get<any>(`${this.authService.baseUrl}/TrackingSheet/GetServerDate`)
+      .subscribe({
+        next: (res) => {
+          const serverDate = (res?.serverDate ?? res?.ServerDate ?? '').toString().trim();
+          const row = this.trackingData[newRowIndex];
+          if (!serverDate || !row) return;
+
+          this.dynamicColumns.forEach(col => {
+            if (this.isOrderDateColumn(col.key) || col.fieldConfigId === 2933) {
+              row[col.key] = serverDate;
+            }
+          });
+
+          this.originalTrackingData = [...this.trackingData];
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.warn('Failed to fetch server date, using local fallback:', err);
+        }
+      });
+
     // Focus Order# / Order Number input on the newly added row
-    const newRowIndex = this.trackingData.length - 1;
     setTimeout(() => {
       const orderCol = this.dynamicColumns.find(col => {
         const norm = this.normalizeHeaderKey(col.key);
@@ -1120,7 +1150,6 @@ isTatColumn(colKey: string): boolean {
         targetEl.focus();
       }
     }, 100);
-
   }
 
   //
@@ -2768,7 +2797,7 @@ isTatColumn(colKey: string): boolean {
     return `${mm}/${dd}/${yyyy} ${hh}:${min}`;
   }
 
-
+  
   private getTodayDateForOrder(): string {
     const now = new Date();
     const day = String(now.getDate()).padStart(2, '0');
@@ -3821,9 +3850,6 @@ isTatColumn(colKey: string): boolean {
       }
     } catch { }
   }
-
-
-
 
 
 }
